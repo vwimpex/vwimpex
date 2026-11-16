@@ -129,3 +129,31 @@ Har fix ke baad `hugo --minify` build chala, koi error nahi (sirf Hugo ki deprec
 3. VW-14: slug list approve karo → rename + merge + 301.
 4. E-03: GA4 + quote-submit conversion (thank-you page event).
 5. Product `updated` date export se lao (real `<lastmod>`) aur VW-05 ke 50+ page lists ko facets mein todo.
+
+---
+
+## FULL BUILD CHECK (`./build.sh`, 2026-11-16)
+
+**Caps:** `build.sh` sets `HUGO_PRODUCTS` per chunk (chunks cover all 16 categories, `ball-bearings@0-33000 … @33000-70000` etc.) and never sets `HUGO_LISTPAGES`; in a non-server build the list cap is off (`hugo.IsServer` false). I also `unset` both before running. So **sab products + sab listing pages** banne chahiye.
+
+| Item | Result |
+|---|---|
+| Base build (non-product pages, lists, sitemaps) | 5,047 pages, 275 s |
+| Product chunks 1–7 | 30–39k pages each, 320–415 s each |
+| Peak RAM | ~4.8 GB (one `hugo` process; machine has 15.8 GB, `hugo server` of yours ~3.7 GB alongside) |
+| Disk | `public/` = **5.0 GB** for 7 of 8 chunks. Disk **full (254 MB free)** → watchdog aborted the **last chunk** (`linear-bearings, sealssnap-rings, clutch-and-brakes, parts-for-bearings`, 38,566 products, ≈0.8 GB more). **Poora build complete nahi hua.** Full output ≈ 6 GB (+ ~0.2 GB `pdata`, which `build.sh` deletes at the end). |
+| Total HTML pages written | 212,958 (207,912 product pages) |
+| Time | ~46 min for 8 of 9 steps; full ≈ 53 min |
+| Listing pages | sub-category `/page/N`: 2,218 of 2,220 expected; brand `/page/N`: 2,268 of 2,268 – **no cap applied**. The 2 missing = `housings` products without a sub-category (245) and `special-bearings` (93): these 338 products are in no sub-category list (only brand list / category). |
+
+### Sitemap URL → file check (`public/`)
+- Sitemap URLs: **239,330** (238,774 products + 556 pages), all unique, **all on `https://vwimpex.com`** (one host).
+- Missing file: **31,191**, **all `/product/…`** and all from the aborted chunk: linear-bearings 20,264 · sealssnap-rings 7,933 · clutch-and-brakes 1,793 · parts-for-bearings 1,201. Example: `https://vwimpex.com/product/ina-clutch-and-brakes-hf0306-kf`.
+- Missing outside that chunk: **0**. (So after the last chunk finishes the expectation is 0 missing; re-run the check then.)
+
+### Hosting finding (VW-04)
+You confirmed **Netlify for production**. Netlify "Pretty URLs" serve `about-us.html` at `/about-us` (and `/about-us/` redirects to it), so the **no-trailing-slash format stays** – no code change. Internal links, canonicals and sitemap already use it (VW-04).
+⚠️ **But:** `netlify.toml` itself says Netlify allows ~54,000 files per folder and the test build only includes ~51k of 239k products. `/product/` would hold ~239k files → **full catalog cannot be deployed to Netlify as is**. Needs S3 + CloudFront / own server, or a different split (e.g. subfolder sharding is not possible without changing URLs). Please decide before launch.
+
+### To finish the full build
+Free ≥ 6 GB disk (e.g. clear `~/.cache`, old build folders), run `./build.sh` again (≈ 53 min), then re-run the sitemap→file check.
