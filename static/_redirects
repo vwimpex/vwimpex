@@ -7,6 +7,9 @@
 /signin/     /signin     301
 /signup/     /signup     301
 
+# Old sitemap name -> the sitemap index
+/sitemap-main.xml  /sitemap.xml  301
+
 
 # BEGIN product redirects (scripts/build_products.py)
 /product/akn-ball-bearings-6210c3sq77-1 /product/akn-ball-bearings-6210c3sq77 301!
