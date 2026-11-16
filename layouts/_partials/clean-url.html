@@ -1,6 +1,8 @@
-{{- /* Turns /about-us.html into /about-us and /index.html into / (same URLs as the old site) */ -}}
+{{- /* One URL format everywhere (same as the old site and the host's cleanUrls): no ".html", no "/index", no trailing slash.
+       /about-us.html → /about-us · /brand/abba/ → /brand/abba · https://vwimpex.com/index.html → https://vwimpex.com/ (host root keeps its "/") */ -}}
 {{- $u := strings.TrimSuffix ".html" . -}}
 {{- $u = strings.TrimSuffix "/index" $u -}}
+{{- if ne $u "/" }}{{ $u = strings.TrimSuffix "/" $u }}{{ end -}}
 {{- if eq $u "" }}{{ $u = "/" }}{{ end -}}
-{{- if strings.HasSuffix $u ".com" }}{{ $u = printf "%s/" $u }}{{ end -}}
+{{- if findRE `^https?://[^/]+$` $u }}{{ $u = printf "%s/" $u }}{{ end -}}
 {{- return $u -}}
