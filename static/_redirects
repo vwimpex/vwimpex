@@ -347,9 +347,9 @@
 /product/thk-roller-bearings-rb9016uuc0-1 /product/thk-roller-bearings-rb9016uuc0 301!
 # END product redirects
 
-# Old per-product quote URLs: one quote page, product pre-filled by JS
+# Old per-product quote URLs (/getQuote/<slug>): one quote form only, old URLs 301 to it
 
-/getQuote/*                   /getQuote.html                     200
+/getQuote/*                   /getQuote                          301
 
 /products/category/:cat/:sub/page/:n  /products/category/:cat/:sub/page/:n.html  200
 /brand/:slug/page/:n          /brand/:slug/page/:n.html          200

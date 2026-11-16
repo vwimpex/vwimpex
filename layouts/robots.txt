@@ -3,5 +3,6 @@ User-agent: *
 Disallow: /
 {{- else }}
 Allow: /
+Disallow: /getQuote
 Sitemap: {{ "sitemap.xml" | absURL }}
 {{- end }}

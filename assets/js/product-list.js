@@ -27,7 +27,7 @@
       (specs ? `<ul class="spec-list">${specs.split('|').map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : '') +
       (price ? `<p class="price" data-inr="${esc(price)}">₹${Number(price).toLocaleString('en-IN')}</p>` : '') +
       `<ul class="pcard-points"><li>${icon('check')} Availability: <strong>Sourced to Order</strong></li><li>${icon('truck')} <strong>Standard Dispatch:</strong> 7–9 Business Days</li><li>${icon('tag')} <strong>Get a Quote</strong> for Exact Pricing &amp; Lead Time</li></ul>` +
-      `<a class="btn btn-primary" href="${quote}/${esc(slug)}">Get A Quote</a></div></article>`;
+      `<a class="btn btn-primary" href="${quote}?product=${encodeURIComponent(brand + ' ' + part)}" rel="nofollow">Get A Quote</a></div></article>`;
   };
 
   // ---- brand checkboxes (only brands that are in this list, with counts) ----

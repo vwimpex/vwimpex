@@ -78,7 +78,7 @@
       '<ul class="quote-points"><li>' + icon('check', 18) + ' Availability: <strong>Sourced to order</strong></li>' +
       '<li>' + icon('truck', 18) + ' Standard dispatch: <strong>7–9 business days</strong></li>' +
       (p.moq ? '<li>' + icon('box', 18) + ' Minimum order: <strong>' + e(p.moq) + '</strong></li>' : '') + '</ul>' +
-      '<div class="hero-actions"><a class="btn btn-primary btn-lg" href="/getQuote/' + e(slug) + '">Get a Quote</a>' +
+      '<div class="hero-actions"><a class="btn btn-primary btn-lg" href="/getQuote?product=' + encodeURIComponent(p.brand + ' ' + p.part) + '" rel="nofollow">Get a Quote</a>' +
       '<a class="btn btn-ghost btn-lg" href="mailto:' + EMAIL + '?subject=' + encodeURIComponent('Enquiry: ' + p.brand + ' ' + p.part) + '">Email us</a></div>' +
       '<p class="muted small">Get a quote for exact pricing and lead time.</p>' +
       '<a class="edit-link" hidden data-editor-only href="/admin/#/collections/products/new?' + q.join('&') + '">✎ Edit this product in CMS</a>' +

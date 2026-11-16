@@ -39,7 +39,7 @@
       </ul>
 
       <div class="hero-actions">
-        <a class="btn btn-primary btn-lg" href="{{ printf "/getQuote/%s" $p.slug | relURL }}">Get a Quote</a>
+        <a class="btn btn-primary btn-lg" href="{{ printf "/getQuote?product=%s" (printf "%s %s" $p.brand $p.part | urlquery) | relURL }}" rel="nofollow">Get a Quote</a>
         <a class="btn btn-ghost btn-lg" href="mailto:{{ site.Params.email }}?subject={{ printf "Enquiry: %s %s" $p.brand $p.part | urlquery }}">Email us</a>
       </div>
       <p class="muted small">Get a quote for exact pricing and lead time.</p>

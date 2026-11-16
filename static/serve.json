@@ -2,8 +2,10 @@
   "cleanUrls": true,
   "trailingSlash": false,
   "directoryListing": false,
+  "redirects": [
+    { "source": "/getQuote/:slug", "destination": "/getQuote", "type": 301 }
+  ],
   "rewrites": [
-    { "source": "/getQuote/:slug", "destination": "/getQuote.html" },
     { "source": "/products/category/:cat/:sub/page/:n", "destination": "/products/category/:cat/:sub/page/:n.html" },
     { "source": "/brand/:slug/page/:n", "destination": "/brand/:slug/page/:n.html" },
     { "source": "/products/category/:cat/:sub", "destination": "/products/category/:cat/:sub.html" },

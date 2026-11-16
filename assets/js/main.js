@@ -92,7 +92,7 @@ document.querySelectorAll('[data-product-browser]').forEach(async (box) => {
       (specs ? `<ul class="spec-list">${specs.split('|').map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : '') +
       (price ? `<p class="price" data-inr="${esc(price)}">₹${Number(price).toLocaleString('en-IN')}</p>` : '') +
       `<ul class="pcard-points"><li>${icon('check')} Availability: <strong>Sourced to Order</strong></li><li>${icon('truck')} <strong>Standard Dispatch:</strong> 7–9 Business Days</li><li>${icon('tag')} <strong>Get a Quote</strong> for Exact Pricing &amp; Lead Time</li></ul>` +
-      `<a class="btn btn-primary" href="${quote}/${esc(slug)}">Get A Quote</a></div></article>`;
+      `<a class="btn btn-primary" href="${quote}?product=${encodeURIComponent(brand + ' ' + part)}" rel="nofollow">Get A Quote</a></div></article>`;
   };
   async function filter() {
     const t = norm(q && q.value), b = brandSel ? brandSel.value : '';
@@ -129,11 +129,11 @@ document.querySelectorAll('[data-product-browser]').forEach(async (box) => {
   brandSel && brandSel.addEventListener('change', filter);
 });
 
-// /getQuote/<slug>: pre-fill the product field from the URL
+// One quote form (/getQuote): product name pre-filled from ?product=<brand part>
 const qProduct = document.getElementById('q-product');
 if (qProduct) {
-  const m = location.pathname.match(/\/getQuote\/([^/]+)/);
-  if (m && !qProduct.value) qProduct.value = decodeURIComponent(m[1]).replace(/-/g, ' ').toUpperCase();
+  const v = new URLSearchParams(location.search).get('product');
+  if (v && !qProduct.value) qProduct.value = v;
 }
 
 // Editors: visiting /admin sets this flag, which reveals "Edit in CMS" links on the site
@@ -202,7 +202,7 @@ try { if (localStorage.getItem('vw-editor')) document.querySelectorAll('[data-ed
     const shown = rows.slice(0, 100);
     prodEl.innerHTML = shown.length ? '<h3 class="sg-title">Products</h3><ul class="browser-list">' + shown.map((r) =>
       `<li class="browser-item"><a class="browser-name" href="/product/${esc(r[0])}"><strong>${esc(r[1])}</strong> ${esc(r[2])} <span class="muted">· ${esc(r[3])}</span></a>` +
-      `<span class="browser-dims">${r[4] ? esc(r[4]) : ''}</span><a class="btn btn-ghost btn-sm" href="${box.dataset.quote}/${esc(r[0])}">Get a Quote</a></li>`).join('') + '</ul>' : '';
+      `<span class="browser-dims">${r[4] ? esc(r[4]) : ''}</span><a class="btn btn-ghost btn-sm" href="${box.dataset.quote}?product=${encodeURIComponent(r[1] + ' ' + r[2])}" rel="nofollow">Get a Quote</a></li>`).join('') + '</ul>' : '';
     status.textContent = rows.length ? (rows.length > 100 ? `Showing 100 of ${rows.length.toLocaleString('en-IN')} parts – type more of the part number to narrow down.` : `${rows.length} part${rows.length > 1 ? 's' : ''} found.`)
       : (part.length >= 2 ? 'No part number starts with “' + q + '”.' : '');
   }
