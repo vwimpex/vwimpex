@@ -1,0 +1,64 @@
+# Apache 2.4 (mod_rewrite, mod_alias, mod_headers, mod_expires). AllowOverride FileInfo Indexes Options must be on,
+# or paste this into the <VirtualHost *:443> block instead (faster; .htaccess is re-read on every request).
+# Document root: /var/www/vwimpex/current
+
+Options -Indexes -MultiViews
+DirectoryIndex index.html
+ErrorDocument 404 /404.html
+ErrorDocument 410 /404.html
+AddDefaultCharset UTF-8
+
+RewriteEngine On
+
+# --- www / http -> https://vwimpex.com in one hop ---
+RewriteCond %{HTTP_HOST} !^vwimpex\.com$ [NC,OR]
+RewriteCond %{HTTPS} off
+RewriteCond %{REQUEST_URI} !^/\.well-known/acme-challenge/
+RewriteRule ^ https://vwimpex.com%{REQUEST_URI} [R=301,L]
+
+# --- never public ---
+RewriteRule ^(_redirects|serve\.json|hugo_stats\.json)$ - [R=404,L]
+
+# --- old site quirks ---
+RewriteRule ^sitemap-main\.xml$ /sitemap.xml [R=301,L]
+RewriteRule ^getQuote/.+$ /getQuote [R=301,L]
+RewriteRule ^index\.html$ / [R=301,L]
+
+# --- 301 map (generated): Include it from the server config, or paste the file here ---
+# Include /etc/apache2/vwimpex/redirects.conf          (Include is not allowed in .htaccess - put it in the vhost)
+# 410 discontinued (VW-03):  RedirectMatch 410 "^/product/some-slug$"
+
+# --- /admin: folder with index.html ---
+RewriteRule ^admin$ /admin/ [R=301,L]
+RewriteRule ^admin/ - [L]
+
+# --- trailing slash -> no slash (but real folders keep working: only when a matching .html exists) ---
+RewriteCond %{DOCUMENT_ROOT}/$1.html -f
+RewriteRule ^(.+)/$ /$1 [R=301,L]
+
+# --- pages: /about-us -> about-us.html, /product/<slug> -> product/<slug>.html ---
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteCond %{REQUEST_FILENAME}.html -f
+RewriteRule ^(.+)$ $1.html [L]
+
+<IfModule mod_headers.c>
+  Header always set Strict-Transport-Security "max-age=31536000"
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  # STAGING ONLY:  Header always set X-Robots-Tag "noindex, nofollow"
+  Header set Cache-Control "no-cache" "expr=%{REQUEST_URI} =~ m#\.html$|^/[^.]*$#"
+  <FilesMatch "\.(css|js)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+  <FilesMatch "\.(png|jpe?g|webp|avif|gif|svg|ico|woff2?)$">
+    Header set Cache-Control "public, max-age=2592000"
+  </FilesMatch>
+  <FilesMatch "\.(xml|json|txt)$">
+    Header set Cache-Control "public, max-age=3600"
+  </FilesMatch>
+</IfModule>
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/css application/javascript application/json application/xml image/svg+xml text/plain
+</IfModule>
