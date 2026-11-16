@@ -1,0 +1,22 @@
+{{- /*
+  Pages 2..N of every brand product list: /brand/<slug>/page/<n>  (page 1 = the brand page itself, content/brand/<slug>.md).
+  Counts come from data/brandcounts.json (built by scripts/build_products.py), products per page from params.listPerPage.
+  Rendered by layouts/brand/page.html (params.pagenum). Excluded from /brands and the sitemap.
+*/ -}}
+{{- $per := site.Params.listPerPage | default 100 }}
+{{- /* HUGO_LISTPAGES=N builds only the first N pages of each list (default 3 for `hugo server`, all for production; "all" = no limit) */ -}}
+{{- $cap := 0 }}{{ with getenv "HUGO_LISTPAGES" }}{{ if ne . "all" }}{{ $cap = int . }}{{ end }}{{ else }}{{ if hugo.IsServer }}{{ $cap = 3 }}{{ end }}{{ end }}
+{{- range site.Data.brands }}
+  {{- $n := index site.Data.brandcounts .slug | default 0 }}
+  {{- $pages := math.Ceil (div (float $n) $per) | int }}
+  {{- $name := .name }}{{ $slug := .slug }}
+  {{- if and $cap (gt $pages $cap) }}{{ $pages = $cap }}{{ end }}
+  {{- if ge $pages 2 }}{{ range seq 2 $pages }}
+    {{- $.AddPage (dict
+        "kind" "page"
+        "path" (printf "%s/page/%d" $slug .)
+        "title" $name
+        "params" (dict "slug" $slug "pagenum" . "brandName" $name)
+    ) }}
+  {{- end }}{{ end }}
+{{- end }}

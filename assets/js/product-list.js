@@ -9,7 +9,10 @@
   const listEl = box.querySelector('[data-list]'), pager = box.querySelector('[data-pager]');
   const q = box.querySelector('[data-q]'), countEl = box.querySelector('[data-count]');
   const PER = 15, SHOW = 6, quote = box.dataset.quote, defImg = box.dataset.img || '', sub = box.dataset.sub || '';
-  let page = 1, rows = [], view = [], checked = new Set(), dims = {}, showAll = false;
+  let page = 1, rows = [], view = [], checked = new Set(), dims = {}, showAll = false, active = false;
+  // The page is server-rendered with real <a href> pagination. JS only takes over while a search / filter is active.
+  const pagerWrap = box.querySelector('[data-pager-wrap]');
+  const origList = listEl.innerHTML, origCount = countEl ? countEl.textContent : '';
 
   const esc = (s) => String(s || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -56,6 +59,11 @@
   }
   function filter() {
     const t = norm(q && q.value);
+    if (!t && !checked.size && !Object.keys(dims).length) {   // nothing active → back to the server-rendered page
+      if (active) { listEl.innerHTML = origList; if (countEl) countEl.textContent = origCount; pager.innerHTML = ''; if (pagerWrap) pagerWrap.hidden = false; active = false; }
+      return;
+    }
+    active = true; if (pagerWrap) pagerWrap.hidden = true;
     view = rows.filter((r) => {
       if (checked.size && !checked.has(r[1])) return false;
       for (const k in dims) { const v = parseFloat(r[k]); if (isNaN(v) || Math.abs(v - dims[k]) > TOL + dims[k] * 0.001) return false; }

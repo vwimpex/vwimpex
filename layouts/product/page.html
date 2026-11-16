@@ -83,6 +83,24 @@
     </div>
   </div>
   {{- end }}
+
+  {{- /* Related products: 8 products of the same sub-category (picked from the id, so every product gets links from other products) */}}
+  {{- $pool := partialCached "products-in.html" (dict "cat" $p.cat "sub" ($p.sub | default "")) $p.cat ($p.sub | default "") }}
+  {{- $n := len $pool }}
+  {{- if gt $n 1 }}
+  <div class="container product-related">
+    <h2 class="block-title">Related {{ $subTitle | default $catName }} products</h2>
+    <ul class="related-list">
+      {{- $shown := 0 }}
+      {{- range seq 0 15 }}
+        {{- if lt $shown 8 }}
+        {{- $r := index $pool (mod (add (mul (int ($p.id | default 0)) 7) (mul . 131)) $n) }}
+        {{- if ne $r.slug $p.slug }}<li><a href="{{ printf "/product/%s" $r.slug | relURL }}">{{ $r.brand }} {{ $r.part }}</a></li>{{ $shown = add $shown 1 }}{{ end }}
+        {{- end }}
+      {{- end }}
+    </ul>
+  </div>
+  {{- end }}
 </section>
 {{ partial "cta.html" . }}
 {{ end }}

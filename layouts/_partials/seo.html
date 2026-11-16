@@ -36,4 +36,6 @@
 {{- else if .IsHome -}}
   {{- $ld = $ld | append (dict "@context" "https://schema.org" "@type" "Organization" "name" "VW Impex" "url" (printf "%s/" $base) "logo" (site.Params.logo | absURL) "email" site.Params.email "telephone" site.Params.phone "sameAs" (apply site.Params.social "index" "." "url")) -}}
 {{- end -}}
+{{- /* pages 2..N of a listing: own title + description, self-canonical (head.html) */ -}}
+{{- with $p.pagenum }}{{ if gt . 1 }}{{ $title = printf "%s – Page %d | %s" (strings.TrimSuffix (printf " | %s" site.Title) $title) . site.Title }}{{ $desc = printf "Page %d: %s" . $desc }}{{ end }}{{ end -}}
 {{- return dict "title" $title "description" (trim (replaceRE `\s+` " " $desc) " ") "image" $img "jsonld" $ld -}}

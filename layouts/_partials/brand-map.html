@@ -1,6 +1,8 @@
 {{- /* normalized brand name → brand page URL (cached once per build) */ -}}
 {{- $m := dict -}}
 {{- range where site.RegularPages "Section" "brand" -}}
+  {{- if not .Params.pagenum -}}
   {{- $m = merge $m (dict (lower (replaceRE `[^A-Za-z0-9]` "" .Title)) (partial "clean-url.html" .RelPermalink)) -}}
+  {{- end -}}
 {{- end -}}
 {{- return $m -}}

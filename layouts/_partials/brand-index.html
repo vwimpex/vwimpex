@@ -1,0 +1,10 @@
+{{- /* normalized brand name → Scratch; use .Get "<normalized brand>" for the product list. Listed products only, CMS products win. Call with partialCached. */ -}}
+{{- $cms := partialCached "cms-products.html" . "cms" -}}
+{{- $m := newScratch -}}
+{{- range $cat, $all := site.Data.products -}}
+  {{- range $all -}}
+    {{- if and (not .unlisted) (not (index $cms .slug)) -}}{{ $m.Add (replaceRE `[^a-z0-9]` "" (lower .brand)) (slice .) }}{{ end -}}
+  {{- end -}}
+{{- end -}}
+{{- range $slug, $p := $cms -}}{{ $m.Add (replaceRE `[^a-z0-9]` "" (lower $p.brand)) (slice $p) }}{{ end -}}
+{{- return $m -}}

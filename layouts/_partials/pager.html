@@ -1,0 +1,18 @@
+{{- /* Crawlable pagination: plain <a href> links. Input: dict "base" (URL without /page/N) "cur" "pages".
+       Shows first, last, current ±2 and (for long lists) every 10th page so deep pages stay few clicks away. */ -}}
+{{- $base := .base }}{{ $cur := .cur }}{{ $n := .pages }}
+{{- if gt $n 1 }}
+<nav class="pager pager-links" aria-label="Pagination">
+  {{- if gt $cur 1 }}<a href="{{ cond (eq $cur 2) $base (printf "%s/page/%d" $base (sub $cur 1)) | relURL }}" rel="prev">‹ Prev</a>{{ end }}
+  {{- $last := 0 }}
+  {{- range seq 1 $n }}
+    {{- if or (eq . 1) (eq . $n) (le (math.Abs (sub . $cur)) 2) (and (gt $n 20) (eq (mod . 10) 0)) }}
+      {{- if gt (sub . $last) 1 }}<span>…</span>{{ end }}
+      {{- if eq . $cur }}<a class="is-active" aria-current="page" href="{{ cond (eq . 1) $base (printf "%s/page/%d" $base .) | relURL }}">{{ . }}</a>
+      {{- else }}<a href="{{ cond (eq . 1) $base (printf "%s/page/%d" $base .) | relURL }}">{{ . }}</a>{{ end }}
+      {{- $last = . }}
+    {{- end }}
+  {{- end }}
+  {{- if lt $cur $n }}<a href="{{ printf "%s/page/%d" $base (add $cur 1) | relURL }}" rel="next">Next ›</a>{{ end }}
+</nav>
+{{- end }}

@@ -1,13 +1,19 @@
 {{ define "main" }}
-{{- $count := index site.Data.brandcounts .Params.slug | default 0 }}
+{{- $pg := .Params.pagenum | default 1 }}
+{{- $key := replaceRE `[^a-z0-9]` "" (lower .Title) }}
+{{- $items := (partialCached "brand-index.html" . "brands").Get $key | default slice }}
+{{- $count := len $items }}
+{{- $per := site.Params.listPerPage | default 100 }}
+{{- $pages := math.Ceil (div (float $count) $per) | int }}
+{{- $brandURL := printf "/brand/%s" .Params.slug }}
 <section class="page-hero">
   <div class="container brand-hero">
     <div class="brand-logo-box">
-      {{- with .Params.logo }}<img src="{{ . }}" alt="{{ $.Title }} logo" loading="eager">
+      {{- with .Params.logo }}<img src="{{ . }}" alt="{{ $.Title }} logo" width="160" height="80" loading="eager">
       {{- else }}<span class="brand-initial brand-initial-xl">{{ substr .Title 0 2 }}</span>{{ end }}
     </div>
     <div>
-      <nav class="breadcrumb" aria-label="Breadcrumb"><a href="{{ "/" | relURL }}">Home</a> <span>/</span> <a href="{{ "/brands" | relURL }}">Brands</a> <span>/</span> <span aria-current="page">{{ .Title }}</span></nav>
+      <nav class="breadcrumb" aria-label="Breadcrumb"><a href="{{ "/" | relURL }}">Home</a> <span>/</span> <a href="{{ "/brands" | relURL }}">Brands</a> <span>/</span> {{ if gt $pg 1 }}<a href="{{ $brandURL | relURL }}">{{ .Title }}</a> <span>/</span> <span aria-current="page">Page {{ $pg }}</span>{{ else }}<span aria-current="page">{{ .Title }}</span>{{ end }}</nav>
       <p class="eyebrow">Brand</p>
       <h1>{{ .Title }}</h1>
       <div class="hero-actions">
@@ -21,7 +27,7 @@
 <section class="section section-tight">
   <div class="container brand-layout">
     <div class="prose brand-prose">
-      {{- with .Content }}{{ . }}{{ else }}<p>VW Impex supplies genuine {{ $.Title }} products worldwide. Send us the part number for price and delivery time.</p>{{ end }}
+      {{- if le $pg 1 }}{{ with .Content }}{{ . }}{{ end }}{{ end }}
     </div>
     <aside class="contact-side">
       <div class="card">
@@ -37,14 +43,17 @@
   </div>
   {{- if $count }}
   <div class="container" id="products">
-    <div class="product-browser" data-product-browser data-src="{{ printf "/data/brand/%s.json" .Params.slug | relURL }}" data-quote="{{ "/getQuote" | relURL }}">
+    <div class="product-browser" data-product-browser data-src="{{ printf "/data/brand/%s.json" .Params.slug | relURL }}" data-quote="{{ "/getQuote" | relURL }}" data-placeholder="{{ "/images/product-placeholder.svg" | relURL }}">
       <div class="list-head"><h2 class="block-title">{{ .Title }} products <span class="muted">(<span data-count>{{ lang.FormatNumber 0 $count }}</span>)</span></h2></div>
       <div class="browser-tools">
         <label class="search-field">{{ partial "icon.html" (dict "name" "search" "size" 18) }}<span class="sr-only">Search part number</span><input type="search" placeholder="Search {{ .Title }} part number or size" data-q></label>
-        <select data-brand aria-label="Filter by brand" hidden><option value="">All</option></select>
       </div>
-      <div class="pcard-list" data-list></div>
-      <nav class="pager" data-pager aria-label="Pages"></nav>
+      {{- /* Server-rendered page + real <a href> pagination; JS (main.js) only takes over while searching */}}
+      <div class="pcard-list" data-list>
+        {{- range first $per (after (mul (sub $pg 1) $per) $items) }}{{ partial "product-card.html" . }}{{ end }}
+      </div>
+      <div data-pager-wrap>{{ partial "pager.html" (dict "base" $brandURL "cur" $pg "pages" $pages) }}</div>
+      <nav class="pager" data-pager aria-label="Search result pages"></nav>
     </div>
   </div>
   {{- end }}

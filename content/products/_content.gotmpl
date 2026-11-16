@@ -5,6 +5,12 @@
   Editable source: data/categories/<slug>.yaml (CMS → Catalog → Categories)
   Extra crawled data (old "featured" products): data/catalog/categories.json
 */ -}}
+{{- /* listed products per sub-category (unlisted ones are not in lists) → pages 2..N of every sub-category list: /products/category/<cat>/<sub>/page/<n> */ -}}
+{{- $per := site.Params.listPerPage | default 100 }}
+{{- /* build only the first N pages of every list: HUGO_LISTPAGES=N (default 3 for `hugo server`, all for production builds; "all" = no limit) */ -}}
+{{- $cap := 0 }}{{ with getenv "HUGO_LISTPAGES" }}{{ if ne . "all" }}{{ $cap = int . }}{{ end }}{{ else }}{{ if hugo.IsServer }}{{ $cap = 3 }}{{ end }}{{ end }}
+{{- $cnt := newScratch }}
+{{- range $cat, $all := site.Data.products }}{{ range $all }}{{ if not .unlisted }}{{ $cnt.Add (printf "%s/%s" $cat .sub) 1 }}{{ end }}{{ end }}{{ end }}
 {{- $crawl := site.Data.catalog.categories | default dict }}
 {{- range $cat := sort site.Data.categories "weight" }}
   {{- $p := printf "/products/category/%s" $cat.slug }}
@@ -29,5 +35,16 @@
                        "summary" ($sub.description | default "") "image" ($sub.image | default "")
                        "products" ($s.products | default slice) "subcategories" $subs)
     ) }}
+    {{- $np := math.Ceil (div (float ($cnt.Get (printf "%s/%s" $cat.slug $sub.slug) | default 0)) $per) | int }}
+    {{- if and $cap (gt $np $cap) }}{{ $np = $cap }}{{ end }}
+    {{- if ge $np 2 }}{{ range seq 2 $np }}
+      {{- $.AddPage (dict
+          "kind" "page"
+          "path" (printf "category/%s/%s/page/%d" $cat.slug $sub.slug .)
+          "title" ($sub.heading | default $sub.name)
+          "params" (dict "level" "subcategory" "catSlug" $cat.slug "catName" $cat.name "subSlug" $sub.slug "icon" $cat.icon "pagenum" .
+                         "summary" ($sub.description | default "") "image" ($sub.image | default "") "products" slice "subcategories" $subs)
+      ) }}
+    {{- end }}{{ end }}
   {{- end }}
 {{- end }}

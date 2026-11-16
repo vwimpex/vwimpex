@@ -1,7 +1,7 @@
 {{ define "main" }}
 {{ partial "page-hero.html" . }}
 {{- $shop := site.Params.shopURL }}
-{{- $brands := sort (where site.RegularPages "Section" "brand") "Title" }}
+{{- $brands := slice }}{{ range sort (where site.RegularPages "Section" "brand") "Title" }}{{ if not .Params.pagenum }}{{ $brands = $brands | append . }}{{ end }}{{ end }}
 <section class="section section-tight">
   <div class="container">
     <div class="brand-tools card">

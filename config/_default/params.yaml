@@ -42,3 +42,5 @@ social:
   url: https://twitter.com/vwimpex
 # Currency switch: prices are stored in INR; USD = INR × usdRate (update in the CMS)
 usdRate: 0.0114
+# Products per page on category / brand listings (48–100 recommended)
+listPerPage: 100

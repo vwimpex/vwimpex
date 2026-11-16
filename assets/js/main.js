@@ -71,9 +71,16 @@ document.querySelectorAll('[data-product-browser]').forEach(async (box) => {
   const listEl = box.querySelector('[data-list]'), pager = box.querySelector('[data-pager]');
   const q = box.querySelector('[data-q]'), brandSel = box.querySelector('[data-brand]'), countEl = box.querySelector('[data-count]');
   const PER = 15, quote = box.dataset.quote, defImg = box.dataset.img || '', sub = box.dataset.sub || '';
-  let page = 1, rows = [], view = [];
-  try { rows = (await (await fetch(box.dataset.src)).json()).map((r) => r.split('\t')); } catch (e) { return; }
-  if (brandSel) [...new Set(rows.map((r) => r[1]))].sort().forEach((b) => brandSel.add(new Option(b, b)));
+  let page = 1, rows = [], view = [], active = false, loaded = false;
+  // Server-rendered page with real <a href> pagination; JS only takes over while the search box is used (JSON is loaded on first use).
+  const pagerWrap = box.querySelector('[data-pager-wrap]');
+  const origList = listEl.innerHTML, origCount = countEl ? countEl.textContent : '';
+  async function load() {
+    if (loaded) return true;
+    try { rows = (await (await fetch(box.dataset.src)).json()).map((r) => r.split('\t')); } catch (e) { return false; }
+    if (brandSel) [...new Set(rows.map((r) => r[1]))].sort().forEach((b) => brandSel.add(new Option(b, b)));
+    return (loaded = true);
+  }
   const esc = (s) => String(s || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
   const icon = (n) => { const u = document.querySelector('use[href*="#i-"]'); const sp = u ? u.getAttribute('href').split('#')[0] : ''; return `<svg class="icon" width="15" height="15" aria-hidden="true"><use href="${sp}#i-${n}"/></svg>`; };
@@ -87,8 +94,14 @@ document.querySelectorAll('[data-product-browser]').forEach(async (box) => {
       `<ul class="pcard-points"><li>${icon('check')} Availability: <strong>Sourced to Order</strong></li><li>${icon('truck')} <strong>Standard Dispatch:</strong> 7–9 Business Days</li><li>${icon('tag')} <strong>Get a Quote</strong> for Exact Pricing &amp; Lead Time</li></ul>` +
       `<a class="btn btn-primary" href="${quote}/${esc(slug)}">Get A Quote</a></div></article>`;
   };
-  function filter() {
+  async function filter() {
     const t = norm(q && q.value), b = brandSel ? brandSel.value : '';
+    if (!t && !b) {
+      if (active) { listEl.innerHTML = origList; if (countEl) countEl.textContent = origCount; pager.innerHTML = ''; if (pagerWrap) pagerWrap.hidden = false; active = false; }
+      return;
+    }
+    if (!(await load())) return;
+    active = true; if (pagerWrap) pagerWrap.hidden = true;
     view = rows.filter((r) => (!b || r[1] === b) && (!t || norm(r[1] + r[2] + r[4]).includes(t) || norm(r[2]).includes(t)));
     if (countEl) countEl.textContent = view.length.toLocaleString('en-IN');
     page = 1; render(false);
@@ -114,7 +127,6 @@ document.querySelectorAll('[data-product-browser]').forEach(async (box) => {
   pager.addEventListener('click', (e) => { const p = e.target.closest('[data-p]'); if (!p) return; page = +p.dataset.p; render(true); });
   let tmr; q && q.addEventListener('input', () => { clearTimeout(tmr); tmr = setTimeout(filter, 150); });
   brandSel && brandSel.addEventListener('change', filter);
-  filter();
 });
 
 // /getQuote/<slug>: pre-fill the product field from the URL
