@@ -1,14 +1,20 @@
-{{- /* sitemap.xml = sitemap index:
-       sitemap-pages.xml          all pages built by Hugo (incl. products added in the CMS)
-       sitemaps/products-N.xml    bulk products, written by scripts/build_products.py (45k URLs per file) */ -}}
+{{- /* sitemap.xml = sitemap index (every entry has <lastmod>; no changefreq / priority). One host everywhere = baseURL.
+       sitemap-pages.xml          all pages built by Hugo (home, categories, brands, info pages, CMS products)
+       sitemaps/products-N.xml    bulk products from assets/sitemaps/ (scripts/make_sitemaps.py, 45k URLs per file) */ -}}
+{{- $base := strings.TrimSuffix "/" site.BaseURL -}}
+{{- $fallback := (index site.Data.catalog.meta "dataUpdated") | default "2026-01-01" -}}
+{{- $latest := $fallback -}}
 {{- $pages := slice -}}
-{{- range .Pages }}{{ if and (or (ne .Section "product") (and .File (strings.HasSuffix .File.Filename ".md"))) (not (in (slice "thank-you" "search") .File.BaseFileName)) (not .Draft) (not .Params.pagenum) }}{{ $pages = $pages | append (partial "clean-url.html" .Permalink) }}{{ end }}{{ end -}}
-{{- $xml := printf "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n%s</urlset>\n" (delimit (apply $pages "printf" "<url><loc>%s</loc></url>\n" ".") "") -}}
+{{- range .Pages }}{{ if and (or (ne .Section "product") (and .File (strings.HasSuffix .File.Filename ".md"))) (not (in (slice "thank-you" "search") .File.BaseFileName)) (not .Draft) (not .Params.pagenum) }}
+  {{- $lm := $fallback }}{{ if not .Lastmod.IsZero }}{{ $lm = .Lastmod.Format "2006-01-02" }}{{ end }}
+  {{- $pages = $pages | append (printf "<url><loc>%s</loc><lastmod>%s</lastmod></url>\n" (partial "clean-url.html" .Permalink) $lm) }}{{ end }}{{ end -}}
+{{- $xml := printf "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n%s</urlset>\n" (delimit $pages "") -}}
 {{- $r := resources.FromString "sitemap-pages.xml" $xml -}}
 {{ printf "<?xml version=\"1.0\" encoding=\"utf-8\" standalone=\"yes\"?>" | safeHTML }}
 <sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <sitemap><loc>{{ $r.Permalink }}</loc></sitemap>
-  {{- if fileExists "static/sitemaps" }}{{ range os.ReadDir "static/sitemaps" }}{{ if strings.HasSuffix .Name ".xml" }}
-  <sitemap><loc>{{ printf "sitemaps/%s" .Name | absURL }}</loc></sitemap>
-  {{- end }}{{ end }}{{ end }}
+  <sitemap><loc>{{ $r.Permalink }}</loc><lastmod>{{ $latest }}</lastmod></sitemap>
+  {{- range resources.Match "sitemaps/products-*.xml" }}
+  {{- $c := resources.FromString .Name (replace .Content "@@BASE@@" $base) }}{{ $c.Publish }}
+  <sitemap><loc>{{ $c.Permalink }}</loc><lastmod>{{ $latest }}</lastmod></sitemap>
+  {{- end }}
 </sitemapindex>

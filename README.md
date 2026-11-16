@@ -78,7 +78,7 @@ python3 scripts/merge_export.py exports/ products_export.csv
 python3 scripts/build_products.py products_export.csv . data/catalog/product-slugs.json
 # add --include-hidden to also publish the 5,210 admin products that were not visible on the old site
 ```
-Writes: `data/products/*.json`, `static/sitemaps/`, `static/search/`, `static/data/brand/`, `data/brandcounts.json`.
+Writes: `data/products/*.json`, `assets/sitemaps/` (via scripts/make_sitemaps.py, with <lastmod>), `static/search/`, `static/data/brand/`, `data/brandcounts.json`.
 
 ### Old-site extras and redirects
 - `data/catalog/old-site-extra.json`: 5,214 products that are live on the old site and in its sitemap but not in its category/brand lists.

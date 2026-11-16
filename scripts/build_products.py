@@ -52,6 +52,7 @@ def record(r, cat, slug, sub, img, unlisted=False):
          'w': dim(r['WIDTH'], r['WIDTH MEASURE UNITS']), 'l': dim(r['LENGTH'], r['LENGTH  MEASURE UNITS']),
          'kg': num(r['WEIGHT']), 'cage': clean(r['CAGE']), 'seal': clean(r['SEAL']), 'bore': clean(r['BORE']),
          'lub': clean(r['LUBRICATION']), 'moq': num(r['MINIMUM ORDER QTY']), 'hsn': r['HSN CODE'].strip(),
+         'lm': next((v.strip()[:10] for k, v in r.items() if re.search(r'updated|modified', k or '', re.I) and re.match(r'\s*\d{4}-\d\d-\d\d', v or '')), ''),
          'price': num(r['MRP'].strip()), 'pdf': r['PDF Link'].strip() if r['PDF Link'].strip() not in ('', 'N/A') else '', 'img': img}
     if unlisted: p['unlisted'] = True   # page + sitemap + search, but not in category/brand lists (like the old site)
     out[cat].append({k: v for k, v in p.items() if v not in ('', None)})
@@ -105,18 +106,10 @@ for f in os.listdir(site + '/data/products'):
     if f.endswith('.json') and (not only or f == only + '.json'): os.remove(os.path.join(site, 'data/products', f))
 for cat, items in out.items():
     json.dump(items, open(f"{site}/data/products/{cat}.json", 'w'), ensure_ascii=False, separators=(',', ':'))
-# product sitemaps (static files, 45k URLs each) – base URL from config/_default/hugo.toml
+# product sitemaps with <lastmod>: scripts/make_sitemaps.py (assets/sitemaps/, host from baseURL at Hugo build time)
 if not only:
-    import glob
-    base = re.search(r'baseURL\s*=\s*"([^"]+)"', open(site + '/config/_default/hugo.toml').read()).group(1).rstrip('/')
-    os.makedirs(site + '/static/sitemaps', exist_ok=True)
-    for f in glob.glob(site + '/static/sitemaps/products-*.xml'): os.remove(f)
-    slugs = [p['slug'] for items in out.values() for p in items]
-    for n, i in enumerate(range(0, len(slugs), 45000), 1):
-        with open(f"{site}/static/sitemaps/products-{n}.xml", 'w') as f:
-            f.write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n')
-            f.writelines(f'<url><loc>{base}/product/{s}</loc></url>\n' for s in slugs[i:i+45000])
-            f.write('</urlset>\n')
+    import subprocess
+    subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'make_sitemaps.py'), site], check=True)
 
 # Card row for product lists (same format as the Hugo sub-category lists, + fallback image + sub-category title):
 # slug, brand, part, type, dims, specs, own image, price, fallback image, sub-category
