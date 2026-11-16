@@ -109,3 +109,10 @@ Hugo keeps every page in memory (~240k pages need >8 GB), so `build.sh` builds i
 - Styles `assets/css/` · JS `assets/js/main.js` (menu, brand filter, product list, quote pre-fill, editor links)
 - Icons `data/icons.yaml` (one SVG sprite) · Templates `layouts/`
 - Not static (stays on the old backend for now): cart, checkout, login. Sign in / Sign up forms post to `shopURL` (client decision pending).
+
+## Why a product URL can be 404 locally (VW-06)
+`hugo server` / `hugo` build only a **sample** of products (`HUGO_PRODUCTS=sample`: ~50 per category + 24 per sub-category), so most
+sitemap URLs 404 locally. Example: `neutral-ball-bearings-e205e` is in `data/products/ball-bearings.json` (index 30629) and builds fine
+(verified: `HUGO_PRODUCTS="ball-bearings@30629-30630" hugo` → `/product/neutral-ball-bearings-e205e` with self-canonical). Use `./dev.sh <product-slug>`
+to build one product (+ 100 around it); production runs `./build.sh` (all products).
+List pages: `hugo server` builds only the first 3 pages of every list (`HUGO_LISTPAGES=all` for all, production builds do all).
