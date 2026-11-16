@@ -351,6 +351,8 @@
 
 /getQuote/*                   /getQuote.html                     200
 
+/products/category/:cat/:sub/page/:n  /products/category/:cat/:sub/page/:n.html  200
+/brand/:slug/page/:n          /brand/:slug/page/:n.html          200
 /products/category/:cat/:sub  /products/category/:cat/:sub.html  200
 /products/category/:cat       /products/category/:cat.html       200
 /brand/:slug                  /brand/:slug.html                  200

@@ -4,6 +4,8 @@
   "directoryListing": false,
   "rewrites": [
     { "source": "/getQuote/:slug", "destination": "/getQuote.html" },
+    { "source": "/products/category/:cat/:sub/page/:n", "destination": "/products/category/:cat/:sub/page/:n.html" },
+    { "source": "/brand/:slug/page/:n", "destination": "/brand/:slug/page/:n.html" },
     { "source": "/products/category/:cat/:sub", "destination": "/products/category/:cat/:sub.html" },
     { "source": "/products/category/:cat", "destination": "/products/category/:cat.html" },
     { "source": "/brand/:slug", "destination": "/brand/:slug.html" },
