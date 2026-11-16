@@ -5,7 +5,7 @@
 {{- $cat := index site.Data.categories .cat | default dict }}{{ $sub := .subName }}{{ $s := .sub }}{{ range $cat.subcategories }}{{ if eq .slug $s }}{{ $sub = .heading | default .name }}{{ end }}{{ end }}
 <article class="pcard">
   <a class="pcard-media" href="{{ $url }}">
-    {{- with $img }}<img src="{{ . }}" alt="{{ $.brand }} {{ $.part }}" loading="lazy" width="240" height="240" onerror="this.remove()">{{ else }}{{ partial "icon.html" (dict "name" "ball" "size" 64) }}{{ end }}
+    <img src="{{ $img }}" alt="{{ $.brand }} {{ $.part }}" loading="lazy" decoding="async" width="240" height="240">
   </a>
   <div class="pcard-body">
     <h3><a href="{{ $url }}">{{ .brand }} - {{ .part }}{{ with $sub }} | {{ . }}{{ end }}{{ with $dims }} | {{ . }}{{ end }}</a></h3>

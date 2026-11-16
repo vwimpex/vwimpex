@@ -49,7 +49,7 @@
     var icon = function (n, s) { return '<svg class="icon" width="' + s + '" height="' + s + '" aria-hidden="true"><use href="' + SPRITE + '#i-' + n + '"/></svg>'; };
     var cat = CATS[p.cat] || { n: p.cat, s: {} }, sub = (cat.s || {})[p.sub] || {};
     var subTitle = sub.t || p.subName || '';
-    var img = ok(p.img) ? p.img : ok(sub.i) ? sub.i : ok(cat.i) ? cat.i : '';
+    var img = ok(p.img) ? p.img : '';
     var vals = [], unit = '';
     [p.di, p.do, p.w, p.l].forEach(function (v) { if (!v) return; var x = /^\s*([0-9.,\/\- ]*[0-9])\s*([a-zA-Z]*)\s*$/.exec(v); if (x) { vals.push(x[1]); unit = unit || x[2]; } else vals.push(v); });
     var dims = vals.length ? vals.join(' × ') + ' ' + (unit || 'mm').toLowerCase() : '';
@@ -69,7 +69,7 @@
       (p.sub ? '<a href="' + catURL + '/' + p.sub + '">' + e(subTitle) + '</a> <span>/</span>' : '') +
       '<span aria-current="page">' + e(p.part) + '</span></nav></div></section>' +
       '<section class="section section-tight"><div class="container product-layout">' +
-      '<div class="product-gallery card">' + (img ? '<img src="' + e(url(img)) + '" alt="' + e(p.brand + ' ' + p.part) + '" width="420" height="420" onerror="this.remove()">' : '<span class="product-placeholder">' + icon('ball', 120) + '</span>') +
+      '<div class="product-gallery card">' + '<img src="' + (img ? e(url(img)) : '/images/product-placeholder.svg') + '" alt="' + e(p.brand + ' ' + p.part) + '" width="420" height="420">' +
       '<span class="brand-chip">' + e(p.brand) + '</span></div>' +
       '<div class="product-info"><p class="eyebrow">' + e(subTitle) + '</p>' +
       '<h1 class="product-title">' + e(p.brand) + ' <span>' + e(p.part) + '</span></h1>' +

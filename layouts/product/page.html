@@ -22,8 +22,7 @@
 <section class="section section-tight">
   <div class="container product-layout">
     <div class="product-gallery card">
-      {{- with $img }}<img src="{{ . }}" alt="{{ $.Title }}" width="420" height="420" onerror="this.remove()">
-      {{- else }}<span class="product-placeholder">{{ partial "icon.html" (dict "name" "ball" "size" 120) }}</span>{{ end }}
+      <img src="{{ $img }}" alt="{{ $.Title }}" width="420" height="420" decoding="async" fetchpriority="high">
       <span class="brand-chip">{{ $p.brand }}</span>
     </div>
 

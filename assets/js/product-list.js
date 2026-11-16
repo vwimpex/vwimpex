@@ -8,7 +8,7 @@
   const form = document.querySelector('[data-pf-form]');
   const listEl = box.querySelector('[data-list]'), pager = box.querySelector('[data-pager]');
   const q = box.querySelector('[data-q]'), countEl = box.querySelector('[data-count]');
-  const PER = 15, SHOW = 6, quote = box.dataset.quote, defImg = box.dataset.img || '', sub = box.dataset.sub || '';
+  const PER = 15, SHOW = 6, quote = box.dataset.quote, ph = box.dataset.placeholder || '/images/product-placeholder.svg', sub = box.dataset.sub || '';
   let page = 1, rows = [], view = [], checked = new Set(), dims = {}, showAll = false, active = false;
   // The page is server-rendered with real <a href> pagination. JS only takes over while a search / filter is active.
   const pagerWrap = box.querySelector('[data-pager-wrap]');
@@ -20,9 +20,9 @@
   const icon = (n) => `<svg class="icon" width="15" height="15" aria-hidden="true"><use href="${sprite}#i-${n}"/></svg>`;
 
   const card = (r) => {
-    const [slug, brand, part, type, dimsTxt, specs, img, price] = r, url = '/product/' + slug, src = img || r[8] || defImg;
+    const [slug, brand, part, type, dimsTxt, specs, img, price] = r, url = '/product/' + slug, src = img || ph;
     const title = `${brand} - ${part}${(r[9] || sub) ? ' | ' + (r[9] || sub) : ''}${dimsTxt ? ' | ' + dimsTxt : ''}`;
-    return `<article class="pcard"><a class="pcard-media" href="${url}">${src ? `<img src="${esc(src)}" alt="${esc(brand + ' ' + part)}" loading="lazy" width="240" height="240" onerror="this.remove()">` : ''}</a>` +
+    return `<article class="pcard"><a class="pcard-media" href="${url}"><img src="${esc(src)}" alt="${esc(brand + ' ' + part)}" loading="lazy" decoding="async" width="240" height="240"></a>` +
       `<div class="pcard-body"><h3><a href="${url}">${esc(title)}</a></h3>${type ? `<p class="pcard-type">${esc(type)}</p>` : ''}` +
       (specs ? `<ul class="spec-list">${specs.split('|').map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : '') +
       (price ? `<p class="price" data-inr="${esc(price)}">₹${Number(price).toLocaleString('en-IN')}</p>` : '') +

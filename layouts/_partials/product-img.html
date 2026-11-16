@@ -1,10 +1,6 @@
-{{- /* Product image like the old site: own photo, else the sub-category photo, else the category photo */ -}}
+{{- /* Product's OWN photo, else the local placeholder (never a shared category/sub-category photo).
+       An image path without a file name (ends with "/") counts as no image. Always returns a URL. */ -}}
 {{- $u := "" -}}
-{{- with .img }}{{ $u = . }}{{ else -}}
-  {{- $cat := index site.Data.categories .cat | default dict -}}
-  {{- $sub := .sub -}}
-  {{- range $cat.subcategories }}{{ if and (eq .slug $sub) .image }}{{ $u = .image }}{{ end }}{{ end -}}
-  {{- if not $u }}{{ $u = $cat.image | default "" }}{{ end -}}
-{{- end -}}
-{{- if $u }}{{ $u = partial "img-url.html" $u }}{{ end -}}
+{{- with .img }}{{ if not (hasSuffix . "/") }}{{ $u = partial "img-url.html" . }}{{ end }}{{ end -}}
+{{- if not $u }}{{ $u = "/images/product-placeholder.svg" | relURL }}{{ end -}}
 {{- return $u -}}

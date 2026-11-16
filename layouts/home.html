@@ -64,7 +64,7 @@
       {{- range $i, $cat := $cats }}
       {{- $count := (index $crawl (printf "/products/category/%s" $cat.slug) | default dict).count }}
       <a class="tile{{ if lt $i 2 }} tile-lg{{ end }} reveal" style="--d:{{ mul (mod $i 4) 70 }}ms" href="{{ printf "/products/category/%s" $cat.slug | relURL }}">
-        {{- with $cat.image }}<img src="{{ partial "img-url.html" . }}" alt="" loading="lazy" decoding="async" width="600" height="600" onerror="this.remove()">{{ end }}
+        {{- with partial "img-url.html" ($cat.image | default "") }}<img src="{{ . }}" alt="" loading="lazy" decoding="async" width="600" height="600" onerror="this.remove()">{{ end }}
         <span class="tile-body">
           <strong>{{ $cat.name }}</strong>
           <small>{{ if $count }}{{ lang.FormatNumber 0 $count }} {{ $c.countLabel | default "products" }}{{ else }}{{ len $cat.subcategories }} sub-categories{{ end }}</small>
@@ -94,7 +94,7 @@
     <ul class="marquee-track"{{ if eq $n 2 }} aria-hidden="true"{{ end }}>
       {{- range $brands }}{{ $bt := .Title }}
       <li><a class="brand-logo" href="{{ printf "/brand/%s" .Params.slug | relURL }}" title="{{ .Title }}"{{ if eq $n 2 }} tabindex="-1"{{ end }}>
-        {{- with .Params.logo }}<img src="{{ . }}" alt="{{ $bt }}" loading="lazy" decoding="async" height="56" onerror="this.replaceWith(document.createTextNode(this.alt))">{{ else }}{{ .Title }}{{ end -}}
+        {{- with .Params.logo }}<img src="{{ . }}" alt="{{ $bt }}" loading="lazy" decoding="async" width="150" height="56" onerror="this.replaceWith(document.createTextNode(this.alt))">{{ else }}{{ .Title }}{{ end -}}
       </a></li>
       {{- end }}
     </ul>

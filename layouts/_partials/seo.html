@@ -18,7 +18,7 @@
   {{- with $p.kg }}{{ $d = $d | append (printf "Weight %s kg." .) }}{{ end -}}
   {{- $d = $d | append "Sourced to order, 7–9 day dispatch. Get a quote from VW Impex." -}}
   {{- $desc = delimit $d " " | truncate 300 -}}
-  {{- $img = partial "product-img.html" $p -}}
+  {{- $img = partial "product-img.html" $p | absURL -}}
   {{- $prod := dict "@context" "https://schema.org" "@type" "Product" "name" (printf "%s %s" $p.brand $p.part) "sku" $p.part "mpn" $p.part
         "brand" (dict "@type" "Brand" "name" $p.brand) "description" (($p.tech | default $p.desc | default $desc) | plainify | truncate 500) "category" ($sub | default $cat.name) "url" $url -}}
   {{- with $img }}{{ $prod = merge $prod (dict "image" .) }}{{ end -}}
