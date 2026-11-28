@@ -20,7 +20,7 @@ RewriteRule ^ https://vwimpex.com%{REQUEST_URI} [R=301,L]
 RewriteRule ^(_redirects|serve\.json|hugo_stats\.json)$ - [R=404,L]
 
 # --- old site quirks ---
-RewriteRule ^sitemap-main\.xml$ /sitemap.xml [R=301,L]
+RewriteRule ^sitemap\.xml$ /sitemap-main.xml [R=301,L]
 RewriteRule ^getQuote/.+$ /getQuote [R=301,L]
 RewriteRule ^index\.html$ / [R=301,L]
 

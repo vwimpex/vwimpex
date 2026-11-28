@@ -32,7 +32,7 @@ Files: `deploy/nginx/vwimpex.conf`, `redirects.map`, `gone.map`, `headers.conf`.
 | Clean URL `/about-us`, `/product/<slug>` | `try_files $uri $uri.html =404;` (Netlify ke saare `200` rewrites isi ek line se ho jaate hain: `/:page`, `/brand/:slug`, `/brand/:slug/page/:n`, `/products/category/:cat/:sub[/page/:n]`) |
 | Trailing slash `/about-us/` → `/about-us` (301) | `rewrite ^/(.+)/$ /$1 permanent;` sirf `location /` ke andar (taaki `/admin/` na tute) |
 | 301 duplicates (337 rules) | `map $uri $vw_redirect` + `include redirects.map` → `if ($vw_redirect) { return 301 …; }` |
-| `/sitemap-main.xml` → `/sitemap.xml` | `location = … { return 301 }` |
+| `/sitemap.xml` → `/sitemap-main.xml` | `location = … { return 301 }` |
 | `/getQuote/<anything>` → `/getQuote` | `location ~ ^/getQuote/.+$ { return 301 /getQuote; }` |
 | **404** (VW-03) | `error_page 404 /404.html;` – status 404 hi aata hai, 200 nahi (soft-404 nahi). `404.html` ka JS pdata fallback production mein nahi chalta (`build.sh` `public/pdata` hata deta hai), isliye sirf "page not found" dikhega ✅ |
 | **410** (discontinued) | `gone.map` mein `/product/<slug> 1;` likho → 410. **Abhi file khali hai**: data mein discontinued ki list nahi hai (neeche sawal 3) |
@@ -65,7 +65,7 @@ echo 'deploy ALL=(root) NOPASSWD: /usr/sbin/nginx -t, /bin/systemctl reload ngin
 | Netlify rule | nginx | Apache |
 |---|---|---|
 | `/about-us/ /about-us 301` (+ brands, contact-us, getQuote, signin, signup) | ek generic `rewrite ^/(.+)/$ /$1 permanent;` | `RewriteRule ^(.+)/$ /$1 [R=301]` (jab `$1.html` exist kare) |
-| `/sitemap-main.xml /sitemap.xml 301` | `location =` + `return 301` | `RewriteRule ^sitemap-main\.xml$ /sitemap.xml [R=301]` |
+| `/sitemap.xml /sitemap-main.xml 301` | `location =` + `return 301` | `RewriteRule ^sitemap\.xml$ /sitemap-main.xml [R=301]` |
 | 337 × `/product/<old>-1 /product/<new> 301!` (`build_products.py` likhta hai) | `redirects.map` (generated) | `redirects.conf` (generated) |
 | `/getQuote/* /getQuote 301` | `location ~ ^/getQuote/.+$` | `RewriteRule ^getQuote/.+$` |
 | `/products/category/:cat/:sub/page/:n … 200` aur baaki `200` rewrites | `try_files $uri $uri.html` | `RewriteCond …\.html -f` + `RewriteRule ^(.+)$ $1.html` |
@@ -145,7 +145,7 @@ CI mein: same script, `SSH_TARGET` + deploy key secret. Build runner pe ≥ 12 G
   curl -sI $H/about-us             | head -1   # 200
   curl -sI $H/product/akn-ball-bearings-6210c3sq77-1 | head -3   # 301 -> /product/akn-ball-bearings-6210c3sq77
   curl -sI $H/getQuote/anything    | head -3   # 301 -> /getQuote
-  curl -sI $H/sitemap-main.xml     | head -3   # 301 -> /sitemap.xml
+  curl -sI $H/sitemap-main.xml     | head -3   # 200 (the index); /sitemap.xml -> 301 to it
   curl -sI $H/no-such-page         | head -1   # 404
   curl -sI http://vwimpex.com/about-us | head -3 # 301 -> https://vwimpex.com/about-us (ek hop)
   curl -sI https://www.vwimpex.com/about-us | head -3 # 301 -> https://vwimpex.com/about-us
@@ -153,13 +153,13 @@ CI mein: same script, `SSH_TARGET` + deploy key secret. Build runner pe ≥ 12 G
 - [ ] Quote + contact form test: submit → email/DB mein lead aaya, `/thank-you` khula (section 3 #1 ke bina launch mat karo).
 
 **Launch din:**
-1. [ ] **robots.txt production wala:** `Allow: /`, `Disallow: /getQuote`, `Sitemap: https://vwimpex.com/sitemap.xml`, **`Disallow: /` nahi**. `curl -s https://vwimpex.com/robots.txt`. (`layouts/robots.txt`: `HUGO_NOINDEX` set ho to sirf `Disallow: /` banta hai – production build mein ye env set nahi hona chahiye; `deploy.sh` isse pakadta hai.)
+1. [ ] **robots.txt production wala:** `Allow: /`, `Disallow: /getQuote`, `Sitemap: https://vwimpex.com/sitemap-main.xml`, **`Disallow: /` nahi**. `curl -s https://vwimpex.com/robots.txt`. (`layouts/robots.txt`: `HUGO_NOINDEX` set ho to sirf `Disallow: /` banta hai – production build mein ye env set nahi hona chahiye; `deploy.sh` isse pakadta hai.)
 2. [ ] `X-Robots-Tag` aur basic auth hatao (headers.conf, vhost), `push_nginx.sh`.
 3. [ ] Homepage `<meta name="robots">` mein `noindex` nahi: `curl -s https://vwimpex.com/ | grep -i robots`.
 4. [ ] DNS: A/AAAA `vwimpex.com` + `www` naye server pe (TTL pehle se 300 s kar do).
 5. [ ] **Saare sitemap URLs 200:** `python3 deploy/check_sitemap.py https://vwimpex.com` (239,330 URLs, ~15 min; redirect = fail, kyunki sitemap mein sirf final URL hona chahiye). `sitemap-failures.txt` khali hona chahiye. Koi bhi non-200 ho to launch roko.
 6. [ ] Spot check: `/product/neutral-ball-bearings-e205e` (VW-06) 200 + self-canonical; ek paginated page `/brand/skf/page/3`; `/search?q=6205`.
-7. [ ] **Search Console:** property `https://vwimpex.com/` (https + non-www canonical), purana sitemap hatao/replace, **`https://vwimpex.com/sitemap.xml` resubmit**; URL Inspection se 3–4 product URLs; Coverage/Pages report agle 7 din dekho.
+7. [ ] **Search Console:** property `https://vwimpex.com/` (https + non-www canonical), purana sitemap hatao/replace, **`https://vwimpex.com/sitemap-main.xml` (already submitted; resubmit/refresh)**; URL Inspection se 3–4 product URLs; Coverage/Pages report agle 7 din dekho.
 8. [ ] Old URL crawl: purani site ki URL list (Screaming Frog / old sitemap) naye host par – sab 200 ya 301 hon, 404 nahi.
 9. [ ] GA4 (E-03): Measurement ID mile to; quote submit pe `generate_lead` event.
 10. [ ] Monitoring: nginx `access.log` mein 404/5xx, disk/inode alert (`df -h`, `df -i`), cert renewal (`certbot renew --dry-run`).

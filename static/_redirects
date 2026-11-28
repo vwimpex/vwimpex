@@ -7,8 +7,8 @@
 /signin/     /signin     301
 /signup/     /signup     301
 
-# Old sitemap name -> the sitemap index
-/sitemap-main.xml  /sitemap.xml  301
+# The sitemap index is /sitemap-main.xml (submitted in Search Console); the old /sitemap.xml name redirects to it
+/sitemap.xml  /sitemap-main.xml  301
 
 
 # BEGIN product redirects (scripts/build_products.py)

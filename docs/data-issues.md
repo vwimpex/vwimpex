@@ -43,3 +43,15 @@ Also: `Overruning` is a typo of "Overrunning".
 ## Units
 - 9,473 products have `di` in **inch**. 111 products mix units between `di` and `do`. The page shows "in" for inch and only compares / groups sizes that use the same unit (the unit of `di` is used).
 - Some old-site items are not bearings (e.g. Alwayse ball transfer units `3016-13`); the part-number decoder and size ladder are skipped for sub-categories without "bearing" in the name.
+
+## Which spec fields exist (238,774 products)
+Structured fields (non-empty): `brand`, `part`, `cat`, `slug` 238,774 · `subName` 238,768 · `sub` 238,435 · `hsn` 236,415 · `moq` 236,194 · `do` 229,881 · `di` 222,100 · `w` 221,687 · `kg` 162,622 · `bore` 199,438 · `cage` 175,095 · `seal` 173,092 · `lub` 119,494 · `l` (length) 42,106 · `pdf` 68,062 · `img` 921 · `price` 699 · `desc` 238,756 · `tech` 201,614.
+All of them are shown on the product page (empty ones are hidden) and, where it makes sense, in the JSON-LD `additionalProperty`.
+
+**There are NO structured fields for** load ratings (C / C0), limiting or reference speed, material or temperature range. They only appear inside the free text of `tech` / `desc`, where they cannot be read reliably:
+- *Material:* a "Bearing material: …" sentence in about 39,400 products, but 1,541 different sentences ("steel AISI 52100 (Chrome) stabilized…", "Metal-polymer composite", …) – prose, not a value.
+- *Temperature:* a "-40°C to +100°C"-style range in about 3,500 products, but most are the temperature range of the **grease or seal**, not of the bearing.
+- *Speed:* an "r/min" / "rpm" number in about 170 products, mixed with marketing text.
+- *Load ratings:* no "C = … kN" value in any product (only the words "dynamic load rating").
+So these are not extracted (that would invent data); the original text is shown under "Technical details". The one derived row is **Material** (stainless, ceramic, silicon nitride, hybrid, plastic), taken from the sub-category name / part number only when it says so; plain "steel" is the unstated default and is not shown.
+To get real rows, add the columns (e.g. `c_dyn`, `c_stat`, `speed_limit`, `temp_min`, `temp_max`, `material`) to the export; `pd-specs.html` then only needs one line each.

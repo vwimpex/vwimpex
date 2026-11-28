@@ -106,10 +106,13 @@ for f in os.listdir(site + '/data/products'):
     if f.endswith('.json') and (not only or f == only + '.json'): os.remove(os.path.join(site, 'data/products', f))
 for cat, items in out.items():
     json.dump(items, open(f"{site}/data/products/{cat}.json", 'w'), ensure_ascii=False, separators=(',', ':'))
-# product sitemaps with <lastmod>: scripts/make_sitemaps.py (assets/sitemaps/, host from baseURL at Hugo build time)
-if not only:
-    import subprocess
-    subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'make_sitemaps.py'), site], check=True)
+# Sitemap <lastmod> per product: hash of each record in data/catalog/lastmod-state.json (committed). A product keeps its old date while its
+# hash is unchanged; new or changed records get today. The sitemaps themselves are made after the Hugo build by scripts/make_sitemaps.py.
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import lastmod_state, datetime
+_state, _n = lastmod_state.update(lastmod_state.load(site), [p for items in out.values() for p in items], datetime.date.today().isoformat(), replace_all=not only)
+lastmod_state.save(site, _state)
+print('lastmod-state:', _n, f'({len(_state)} products)')
 
 # Card row for product lists (same format as the Hugo sub-category lists, + fallback image + sub-category title):
 # slug, brand, part, type, dims, specs, own image, price, fallback image, sub-category

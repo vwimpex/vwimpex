@@ -1,24 +1,148 @@
-"""Product sitemaps: assets/sitemaps/products-N.xml (45k URLs each, every <url> has <loc> + <lastmod>).
-usage: python3 scripts/make_sitemaps.py [site_dir]
-- <loc> uses the placeholder @@BASE@@; layouts/sitemap.xml swaps in the host from baseURL at build time (one host everywhere).
-- <lastmod> = product field "lm" (YYYY-MM-DD, the product's real update date, filled by build_products.py when the admin export
-  has an "updated"/"modified" column); products without it get data/catalog/meta.json "dataUpdated" (date of the last catalog import).
-- No <changefreq> / <priority>."""
-import json, glob, os, sys, re
-site = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), '..')
-meta = json.load(open(site + '/data/catalog/meta.json'))
-default = meta.get('dataUpdated')
-assert default and re.match(r'^\d{4}-\d\d-\d\d$', default), 'data/catalog/meta.json needs "dataUpdated": "YYYY-MM-DD"'
-rows = []
-for f in sorted(glob.glob(site + '/data/products/*.json')):
-    for p in json.load(open(f)):
-        lm = p.get('lm') or default
-        rows.append((p['slug'], lm if re.match(r'^\d{4}-\d\d-\d\d', lm) else default))
-os.makedirs(site + '/assets/sitemaps', exist_ok=True)
-for f in glob.glob(site + '/assets/sitemaps/products-*.xml'): os.remove(f)
-for n, i in enumerate(range(0, len(rows), 45000), 1):
-    with open(f"{site}/assets/sitemaps/products-{n}.xml", 'w') as out:
-        out.write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n')
-        out.writelines(f'<url><loc>@@BASE@@/product/{s}</loc><lastmod>{lm[:10]}</lastmod></url>\n' for s, lm in rows[i:i + 45000])
-        out.write('</urlset>\n')
-print(len(rows), 'products ->', -(-len(rows) // 45000), 'sitemap files')
+#!/usr/bin/env python3
+"""Sitemaps, generated AFTER the Hugo build from the built folder (so only pages that really exist are listed).
+usage: python3 scripts/make_sitemaps.py <built_dir> [--base https://vwimpex.com]
+Writes into <built_dir>:
+  sitemap-main.xml                         sitemap index (this exact URL is submitted in Search Console); each <sitemap> has the max lastmod of its file
+  sitemaps/products-<category>-<n>.xml     products, grouped by category, max 10,000 URLs per file
+  sitemaps/categories.xml                  /products/category/<cat> and /<cat>/<sub>
+  sitemaps/brands.xml                      /brands and /brand/<slug>
+  sitemaps/pages.xml                       home + info pages
+Rules: only URLs whose built file exists, whose <link rel=canonical> is the URL itself and that carry no noindex.
+ No changefreq / priority. <lastmod> is a real change date (never the build date):
+  product  = data/catalog/lastmod-state.json (hash per record, kept by scripts/build_products.py)
+  category / brand page = newest of (its source file's last git commit, newest product in it)
+  other page = last git commit of content/<page>.md.   When no real date is known, <lastmod> is left out.
+Utility pages are left out (not search landing pages): getQuote (robots Disallow), signin, signup, search, thank-you, 404."""
+import os, sys, re, json, glob, html, subprocess, collections, datetime, concurrent.futures as cf
+from xml.sax.saxutils import escape
+import yaml
+HERE = os.path.dirname(os.path.abspath(__file__)); SITE = os.path.join(HERE, '..'); sys.path.insert(0, HERE)
+import lastmod_state
+MAX = 10000
+SKIP = {'getQuote', 'signin', 'signup', 'search', 'thank-you', '404'}
+out = next(a for a in sys.argv[1:] if not a.startswith('--'))
+base = sys.argv[sys.argv.index('--base') + 1] if '--base' in sys.argv else None
+if not base:
+    m = re.search(r'^baseURL\s*=\s*"([^"]+)"', open(SITE + '/config/_default/hugo.toml').read(), re.M); base = m.group(1)
+base = base.rstrip('/')
+norm = lambda s: re.sub(r'[^a-z0-9]', '', (s or '').lower())
+CANON = re.compile(rb'<link[^>]*?rel=["\']?canonical["\']?[^>]*?href=["\']?([^"\' >]+)|<link[^>]*?href=["\']?([^"\' >]+)["\']?[^>]*?rel=["\']?canonical')
+NOINDEX = re.compile(rb'<meta[^>]*name=["\']?robots["\']?[^>]*noindex', re.I)
+def inspect(path):
+    """-> (canonical url or None, noindex) from the first 16 KB of a built page"""
+    try: head = open(path, 'rb').read(16384)
+    except OSError: return None, False
+    m = CANON.search(head)
+    return (html.unescape((m.group(1) or m.group(2)).decode()) if m else None), bool(NOINDEX.search(head))
+
+# ---------- git dates of source files ----------
+dirty = {l[3:] for l in subprocess.run(['git', '-C', SITE, 'status', '--porcelain', '-uall'], capture_output=True, text=True).stdout.splitlines()}
+def file_date(rel):
+    p = os.path.join(SITE, rel)
+    if not os.path.exists(p): return None
+    if rel in dirty: return datetime.date.fromtimestamp(os.path.getmtime(p)).isoformat()   # uncommitted edit
+    d = subprocess.run(['git', '-C', SITE, 'log', '-1', '--format=%cs', '--', rel], capture_output=True, text=True).stdout.strip()
+    return d or None
+mx = lambda *ds: max((d for d in ds if d), default=None)
+
+# ---------- products ----------
+state = lastmod_state.load(SITE)
+cats = {}; recs = []
+for f in sorted(glob.glob(SITE + '/data/products/*.json')):
+    cat = os.path.basename(f)[:-5]
+    for p in json.load(open(f)): recs.append((cat, p))
+cms = {os.path.basename(f)[:-3] for f in glob.glob(SITE + '/content/product/*.md') if not f.endswith('_index.md')}
+print(f'{len(recs)} product records; checking built pages in {out}/product ...')
+def check(cp):
+    cat, p = cp; slug = p['slug']
+    c, noidx = inspect(f'{out}/product/{slug}.html')
+    return cp, c, noidx
+stats = collections.Counter(); prod = collections.defaultdict(list); newest_cat = {}; newest_sub = {}; newest_brand_src = []
+with cf.ThreadPoolExecutor(16) as ex:
+    for (cat, p), c, noidx in ex.map(check, recs, chunksize=500):
+        url = f"{base}/product/{p['slug']}"
+        if c is None: stats['skipped: no built page'] += 1; continue
+        if c != url: stats['skipped: canonical is another URL'] += 1; continue
+        if noidx: stats['skipped: noindex'] += 1; continue
+        st = state.get(p['slug']); lm = st[1] if st else None
+        if not lm: stats['product without date in lastmod-state.json (lastmod left out)'] += 1
+        prod[cat].append((p.get('id', 0), p['slug'], lm)); 
+        if lm:
+            newest_cat[cat] = mx(newest_cat.get(cat), lm)
+            if p.get('sub'): newest_sub[(cat, p['sub'])] = mx(newest_sub.get((cat, p['sub'])), lm)
+            if not p.get('unlisted'): newest_brand_src.append((norm(p.get('brand')), lm))
+newest_brand = {}
+for b, lm in newest_brand_src: newest_brand[b] = mx(newest_brand.get(b), lm)
+
+files = []   # (name, [(url, lastmod)])
+for cat in sorted(prod):
+    rows = sorted(prod[cat])   # by id: new products are appended, so only the last file of a category changes
+    for n, i in enumerate(range(0, len(rows), MAX), 1):
+        files.append((f'sitemaps/products-{cat}-{n}.xml', [(f'{base}/product/{s}', lm) for _, s, lm in rows[i:i + MAX]]))
+
+# ---------- categories / brands / pages (scanned from the built folder) ----------
+catsrc = {}; subsrc = {}
+for f in glob.glob(SITE + '/data/categories/*.yaml'):
+    c = yaml.safe_load(open(f)); d = file_date(os.path.relpath(f, SITE)); catsrc[c['slug']] = d
+    for s in c['subcategories']: subsrc[(c['slug'], s['slug'])] = d
+brandsrc = {}
+for f in glob.glob(SITE + '/content/brand/*.md'):
+    if f.endswith('_index.md'): continue
+    fm = yaml.safe_load(open(f).read().split('---')[1]); brandsrc[fm.get('slug') or os.path.basename(f)[:-3]] = (norm(fm['title']), file_date(os.path.relpath(f, SITE)))
+def walk():
+    for root, dirs, fs in os.walk(out):
+        rel = os.path.relpath(root, out)
+        if rel == '.': dirs[:] = [d for d in dirs if d not in ('product', 'pdata', 'sitemaps')]
+        dirs[:] = [d for d in dirs if d not in ('css', 'js', 'images', 'data', 'search', 'admin', 'fonts')]
+        for f in fs:
+            if f.endswith('.html'): yield os.path.join(root, f)
+cat_rows, brand_rows, page_rows = [], [], []
+for path in sorted(walk()):
+    rel = os.path.relpath(path, out)
+    if re.search(r'(^|/)page/\d+\.html$', rel): continue   # pages 2..N of a listing: self-canonical but not sitemap material
+    c, noidx = inspect(path)
+    if rel[:-5].split('/')[-1] in SKIP and rel.count('/') == 0: continue
+    if noidx or not c: stats['skipped: noindex or no canonical (non-product page)'] += 1; continue
+    if not c.startswith(base):
+        stats['skipped: canonical on another host'] += 1; continue
+    u = c; pth = u[len(base):] or '/'
+    if rel.startswith('product/') or pth.endswith('/index'): continue
+    parts = [x for x in pth.split('/') if x]
+    if parts[:2] == ['products', 'category'] and len(parts) in (3, 4):
+        cat = parts[2]; sub = parts[3] if len(parts) == 4 else None
+        lm = mx(subsrc.get((cat, sub)) if sub else catsrc.get(cat), newest_sub.get((cat, sub)) if sub else newest_cat.get(cat))
+        cat_rows.append((u, lm))
+    elif parts[:1] == ['brand'] and len(parts) == 2:
+        key, d = brandsrc.get(parts[1], (None, None)); brand_rows.append((u, mx(d, newest_brand.get(key))))
+    elif parts == ['brands']:
+        brand_rows.append((u, None))   # date filled below (newest brand)
+    elif len(parts) <= 1:
+        src = 'content/_index.md' if not parts else f'content/{parts[0]}.md'
+        page_rows.append((u if parts else base + '/', file_date(src)))
+    else: stats['skipped: unclassified ' + pth] += 1
+b_new = mx(*[lm for _, lm in brand_rows]); b_new = mx(b_new, file_date('content/brands.md'))
+brand_rows = [(u, b_new if u.endswith('/brands') else lm) for u, lm in brand_rows]
+for name, rows in (('sitemaps/pages.xml', page_rows), ('sitemaps/categories.xml', cat_rows), ('sitemaps/brands.xml', brand_rows)):
+    if rows: files.append((name, sorted(rows)))
+
+# ---------- write ----------
+os.makedirs(out + '/sitemaps', exist_ok=True)
+for f in glob.glob(out + '/sitemaps/*.xml') + glob.glob(out + '/sitemap*.xml*'): os.remove(f)
+index = []; report = []; alldates = collections.Counter(); total = 0
+for name, rows in files:
+    assert len(rows) <= MAX and len({u for u, _ in rows}) == len(rows), name
+    with open(f'{out}/{name}', 'w', encoding='utf-8') as fh:
+        fh.write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n')
+        fh.writelines(f'<url><loc>{escape(u)}</loc>' + (f'<lastmod>{lm}</lastmod>' if lm else '') + '</url>\n' for u, lm in rows)
+        fh.write('</urlset>\n')
+    m = mx(*[lm for _, lm in rows]); index.append((f'{base}/{name}', m)); report.append((name, len(rows), m)); total += len(rows)
+    alldates.update(lm or '(none)' for _, lm in rows)
+with open(out + '/sitemap-main.xml', 'w') as fh:
+    fh.write('<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n')
+    fh.writelines(f'<sitemap><loc>{escape(u)}</loc>' + (f'<lastmod>{m}</lastmod>' if m else '') + '</sitemap>\n' for u, m in index)
+    fh.write('</sitemapindex>\n')
+w = max(len(n) for n, _, _ in report)
+print('\nURLs per file:'); [print(f'  {n:<{w}}  {c:>6}  max lastmod {m}') for n, c, m in report]
+print(f'total: {total} URLs in {len(files)} files + sitemap-main.xml')
+print('lastmod distribution:'); [print(f'  {d}  {c:>7}  {100*c/total:5.1f}%') for d, c in sorted(alldates.items())]
+if stats: print('not listed / warnings:'); [print(f'  {c:>7}  {k}') for k, c in sorted(stats.items())]

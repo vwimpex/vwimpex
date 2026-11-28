@@ -25,9 +25,12 @@
 {{- with $dn.s }}{{ $rows = $rows | append (dict "g" "dim" "k" "Bore diameter (d)" "v" (printf "%s %s" . $unit) "ld" "Bore diameter (d)" "num" $dn.n "code" $code) }}{{ end }}
 {{- with $Dn.s }}{{ $rows = $rows | append (dict "g" "dim" "k" "Outer diameter (D)" "v" (printf "%s %s" . $unit) "ld" "Outer diameter (D)" "num" $Dn.n "code" $code) }}{{ end }}
 {{- with $Bn.s }}{{ $rows = $rows | append (dict "g" "dim" "k" "Width (B)" "v" (printf "%s %s" . $unit) "ld" "Width (B)" "num" $Bn.n "code" $code) }}{{ end }}
-{{- with $p.l }}{{ $rows = $rows | append (dict "g" "dim" "k" "Length" "v" .) }}{{ end }}
+{{- with $p.l }}{{ $ln := partial "pd-num.html" . }}{{ if $ln.s }}{{ $rows = $rows | append (dict "g" "dim" "k" "Length" "v" (printf "%s %s" $ln.s $ln.u) "ld" "Length" "num" $ln.n "code" (cond (eq $ln.u "in") "INH" "MMT")) }}{{ else }}{{ $rows = $rows | append (dict "g" "dim" "k" "Length" "v" .) }}{{ end }}{{ end }}
 {{- with $wt }}{{ $rows = $rows | append (dict "g" "dim" "k" "Weight" "v" . "ld" "Weight" "num" $wtn "code" $wcode) }}{{ end }}
 {{- with $type }}{{ $rows = $rows | append (dict "g" "design" "k" "Type" "v" .) }}{{ end }}
+{{- /* material only when the sub-category / part number says it (ceramic, stainless …); "steel" is the unstated default, so it is not shown */ -}}
+{{- $matTxt := index (dict "stainless" "Stainless steel" "ceramic" "Ceramic" "nitride" "Silicon nitride (Si₃N₄)" "hybrid" "Hybrid (ceramic balls, steel rings)" "plastic" "Plastic") (index $a 3) }}
+{{- with $matTxt }}{{ $rows = $rows | append (dict "g" "design" "k" "Material" "v" . "ld" "Material") }}{{ end }}
 {{- with $boreTxt }}{{ $rows = $rows | append (dict "g" "design" "k" "Bore" "v" . "ld" "Bore type") }}{{ end }}
 {{- with $cageTxt }}{{ $rows = $rows | append (dict "g" "design" "k" "Cage" "v" . "ld" "Cage") }}{{ end }}
 {{- with $sealTxt }}{{ $rows = $rows | append (dict "g" "design" "k" "Seal" "v" . "ld" "Seal") }}{{ end }}
@@ -37,4 +40,4 @@
 {{- with $p.hsn }}{{ $rows = $rows | append (dict "g" "com" "k" "HSN code" "v" . "ld" "HSN code") }}{{ end }}
 {{- $rows = $rows | append (dict "g" "com" "k" "GST" "v" "18%") }}
 {{- with $p.moq }}{{ $rows = $rows | append (dict "g" "com" "k" "Minimum order" "v" .) }}{{ end }}
-{{- return (dict "unit" $unit "d" $dn.s "D" $Dn.s "B" $Bn.s "dn" ($dn.n | default 0.0) "Dn" ($Dn.n | default 0.0) "Bn" ($Bn.n | default 0.0) "wt" $wt "type" $type "rows" $rows) -}}
+{{- return (dict "unit" $unit "d" $dn.s "D" $Dn.s "B" $Bn.s "dn" ($dn.n | default 0.0) "Dn" ($Dn.n | default 0.0) "Bn" ($Bn.n | default 0.0) "wt" $wt "wtn" $wtn "wcode" $wcode "type" $type "rows" $rows) -}}

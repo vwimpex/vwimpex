@@ -2,7 +2,7 @@
 # Full production build in chunks (Hugo keeps every page in memory; ~240k product pages at once needs >8 GB).
 # Builds into a FRESH folder (public.build) and only replaces public/ when every step has succeeded, so a deploy can never
 # ship a mix of old and new template pages, or a half-finished build.
-#   1) related-products data  2) base site (all non-product pages + sitemaps)  3) product pages, ~40k per run, added into the same folder
+#   1) related-products data  2) base site (all non-product pages)  3) product pages, ~40k per run, added into the same folder  4) sitemaps
 set -euo pipefail
 cd "$(dirname "$0")"
 OUT=public.build
@@ -29,6 +29,8 @@ OLD="$(find "$OUT/product" -name '*.html' ! -newer "$START" 2>/dev/null | head -
 [[ -z "$OLD" ]] || { echo "ABORT: $OUT contains a page not made by this build ($OLD); public/ left untouched"; exit 1; }
 STALE="$(grep -L 'pd-layout' $(find "$OUT/product" -name '*.html' | head -200) 2>/dev/null | head -1 || true)"
 [[ -z "$STALE" ]] || { echo "ABORT: $STALE is not in the new product layout; public/ left untouched"; exit 1; }
+# sitemaps from the finished build: only built, canonical, indexable URLs; real lastmod (see scripts/make_sitemaps.py)
+python3 scripts/make_sitemaps.py "$OUT"
 echo "Pages: $(find "$OUT" -name '*.html' | wc -l)"
 rm -rf public.old; [[ -d public ]] && mv public public.old
 mv "$OUT" public && rm -rf public.old

@@ -6,7 +6,8 @@ enableRobotsTXT = true
 # Old site URLs have no trailing slash (/about-us). Hugo writes about-us.html; the host serves it at /about-us.
 uglyURLs = true
 disablePathToLower = true
-disableKinds = ["taxonomy", "term", "rss"]
+# sitemap: made after the build by scripts/make_sitemaps.py (sitemap-main.xml + sitemaps/*.xml)
+disableKinds = ["taxonomy", "term", "rss", "sitemap"]
 
 [markup.goldmark.renderer]
   unsafe = true

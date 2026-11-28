@@ -21,14 +21,17 @@
   {{- /* image only when the product has its OWN photo: never the placeholder / an illustration */ -}}
   {{- if and $p.img (not (hasSuffix $p.img "/")) }}{{ $img = partial "product-img.html" $p | absURL }}{{ end -}}
   {{- $prod := dict "@context" "https://schema.org" "@type" "Product" "name" (printf "%s %s" $p.brand $p.part) "sku" $p.part "mpn" $p.part
-        "brand" (dict "@type" "Brand" "name" $p.brand) "description" (($p.tech | default $p.desc | default $desc) | plainify | truncate 500) "category" ($sub | default $cat.name) "url" $url -}}
+        "brand" (dict "@type" "Brand" "name" $p.brand) "description" (($p.tech | default $p.desc | default $desc) | replaceRE `(?i)polymide` "Polyamide" | plainify | truncate 500) "category" ($sub | default $cat.name) "url" $url -}}
   {{- with $img }}{{ $prod = merge $prod (dict "image" .) }}{{ end -}}
   {{- /* every spec shown on the page (same data as the spec cards) */ -}}
-  {{- $props := slice }}{{ range (partial "pd-specs.html" (dict "p" $p "rel" (partial "pd-rel.html" $p))).rows }}{{ if .ld }}
+  {{- $sp := partial "pd-specs.html" (dict "p" $p "rel" (partial "pd-rel.html" $p)) }}{{ $props := slice }}{{ range $sp.rows }}{{ if .ld }}
     {{- $pv := dict "@type" "PropertyValue" "name" .ld "value" .v }}{{ if .code }}{{ $pv = dict "@type" "PropertyValue" "name" .ld "value" .num "unitCode" .code }}{{ end }}
     {{- $props = $props | append $pv }}{{ end }}{{ end -}}
+  {{- if $sp.wt }}{{ $prod = merge $prod (dict "weight" (dict "@type" "QuantitativeValue" "value" $sp.wtn "unitCode" $sp.wcode)) }}{{ end -}}
   {{- if $props }}{{ $prod = merge $prod (dict "additionalProperty" $props) }}{{ end -}}
-  {{- with $p.price }}{{ $prod = merge $prod (dict "offers" (dict "@type" "Offer" "priceCurrency" "INR" "price" (string .) "availability" "https://schema.org/BackOrder" "url" $url)) }}{{ end -}}
+  {{- /* offers ONLY for a real price: no price → no offers and no price anywhere in the JSON-LD. Availability = what the page says ("Sourced to order") */ -}}
+  {{- $pr := float ($p.price | default 0) }}
+  {{- if gt $pr 0.0 }}{{ $prod = merge $prod (dict "offers" (dict "@type" "Offer" "priceCurrency" "INR" "price" (cond (eq $pr (float (int $pr))) (printf "%d" (int $pr)) (printf "%.2f" $pr)) "availability" "https://schema.org/BackOrder" "url" $url "seller" (dict "@type" "Organization" "name" "VW Impex"))) }}{{ end -}}
   {{- $crumbs := slice (dict "@type" "ListItem" "position" 1 "name" "Home" "item" (printf "%s/" $base)) (dict "@type" "ListItem" "position" 2 "name" $cat.name "item" (partial "clean-url.html" (printf "%s/products/category/%s" $base $p.cat))) -}}
   {{- if $p.sub }}{{ $crumbs = $crumbs | append (dict "@type" "ListItem" "position" 3 "name" $sub "item" (partial "clean-url.html" (printf "%s/products/category/%s/%s" $base $p.cat $p.sub))) }}{{ end -}}
   {{- $ld = $ld | append $prod (dict "@context" "https://schema.org" "@type" "BreadcrumbList" "itemListElement" $crumbs) -}}

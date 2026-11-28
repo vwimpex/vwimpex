@@ -29,7 +29,7 @@ echo "== rsync -> $DEST  (previous: ${PREV:-none})"
 rsync -a --delete --human-readable --info=progress2 --exclude='/_redirects' --exclude='/serve.json' --exclude='/hugo_stats.json' "${LINK[@]}" public/ "$SSH_TARGET:$DEST/"
 
 echo "== smoke test on the new release (before switching)"
-ssh "$SSH_TARGET" "cd '$DEST' && test -f index.html && test -f sitemap.xml && test -f robots.txt && ! grep -q '^Disallow: /\$' robots.txt && test \$(ls product | wc -l) -gt 230000"
+ssh "$SSH_TARGET" "cd '$DEST' && test -f index.html && test -f sitemap-main.xml && test -f robots.txt && ! grep -q '^Disallow: /\$' robots.txt && test \$(ls product | wc -l) -gt 230000"
 
 echo "== switch"
 ssh "$SSH_TARGET" "ln -sfn '$DEST' '$REMOTE_ROOT/current.new' && mv -Tf '$REMOTE_ROOT/current.new' '$REMOTE_ROOT/current' && echo '$PREV' > '$REMOTE_ROOT/previous' \

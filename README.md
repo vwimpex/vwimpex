@@ -73,12 +73,12 @@ For changes to hundreds/thousands of products use the admin export (Excel) inste
 ```bash
 # 1. Admin panel → Manage Products → Advance Search → Range 1–4000 → Export (repeat per range), put the .xlsx files in exports/
 python3 scripts/merge_export.py exports/ products_export.csv
-# 2. Rebuild product data, product sitemaps, search index and brand lists
+# 2. Rebuild product data, lastmod state, search index and brand lists
 #    (old URLs are kept via data/catalog/product-slugs.json = 233,557 slugs crawled from the old site)
 python3 scripts/build_products.py products_export.csv . data/catalog/product-slugs.json
 # add --include-hidden to also publish the 5,210 admin products that were not visible on the old site
 ```
-Writes: `data/products/*.json`, `assets/sitemaps/` (via scripts/make_sitemaps.py, with <lastmod>), `static/search/`, `static/data/brand/`, `data/brandcounts.json`.
+Writes: `data/products/*.json`, `data/catalog/lastmod-state.json` (hash + last-changed date per product; commit it – dates only move when a record changes), `static/search/`, `static/data/brand/`, `data/brandcounts.json`.
 
 ### Old-site extras and redirects
 - `data/catalog/old-site-extra.json`: 5,214 products that are live on the old site and in its sitemap but not in its category/brand lists.
@@ -94,7 +94,7 @@ Writes: `data/products/*.json`, `assets/sitemaps/` (via scripts/make_sitemaps.py
 | Brands | `/brand/<slug>` | `content/brand/*.md` |
 | Products | `/product/<slug>` | `content/product/_content.gotmpl` + `data/products/*.json` + CMS files |
 | Product quote | `/getQuote/<slug>` → quote form with product pre-filled | `static/_redirects` |
-| Sitemaps | `/sitemap.xml` (index) → `sitemap-pages.xml` + `sitemaps/products-N.xml` | |
+| Sitemaps | `/sitemap-main.xml` (index) → `sitemaps/products-<category>-N.xml` (≤10,000 URLs), `categories.xml`, `brands.xml`, `pages.xml` | `scripts/make_sitemaps.py` (run by build.sh after the build) |
 
 Hugo writes `about-us.html` (`uglyURLs`); `static/_redirects` serves it at `/about-us`. Full old ↔ new list: `vwimpex-url-list.csv`.
 

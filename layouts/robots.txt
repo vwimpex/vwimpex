@@ -4,5 +4,5 @@ Disallow: /
 {{- else }}
 Allow: /
 Disallow: /getQuote
-Sitemap: {{ "sitemap.xml" | absURL }}
+Sitemap: {{ "sitemap-main.xml" | absURL }}
 {{- end }}
