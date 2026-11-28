@@ -1,0 +1,7 @@
+{{- /* Any internal path (optional ?query) in the final form the host serves: no trailing slash in production, trailing slash on `hugo server`. */ -}}
+{{- $p := . -}}{{ $q := "" -}}
+{{- if strings.Contains $p "?" }}{{ $s := split $p "?" }}{{ $p = index $s 0 }}{{ $q = printf "?%s" (index $s 1) }}{{ end -}}
+{{- $p = strings.TrimSuffix "/" $p -}}
+{{- if and site.Params.trailingSlash $p }}{{ $p = printf "%s/" $p }}{{ end -}}
+{{- if not $p }}{{ $p = "/" }}{{ end -}}
+{{- return (printf "%s%s" ($p | relURL) $q) -}}

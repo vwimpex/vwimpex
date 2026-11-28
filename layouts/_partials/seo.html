@@ -18,13 +18,19 @@
   {{- with $p.kg }}{{ $d = $d | append (printf "Weight %s kg." .) }}{{ end -}}
   {{- $d = $d | append "Sourced to order, 7–9 day dispatch. Get a quote from VW Impex." -}}
   {{- $desc = delimit $d " " | truncate 300 -}}
-  {{- $img = partial "product-img.html" $p | absURL -}}
+  {{- /* image only when the product has its OWN photo: never the placeholder / an illustration */ -}}
+  {{- if and $p.img (not (hasSuffix $p.img "/")) }}{{ $img = partial "product-img.html" $p | absURL }}{{ end -}}
   {{- $prod := dict "@context" "https://schema.org" "@type" "Product" "name" (printf "%s %s" $p.brand $p.part) "sku" $p.part "mpn" $p.part
         "brand" (dict "@type" "Brand" "name" $p.brand) "description" (($p.tech | default $p.desc | default $desc) | plainify | truncate 500) "category" ($sub | default $cat.name) "url" $url -}}
   {{- with $img }}{{ $prod = merge $prod (dict "image" .) }}{{ end -}}
+  {{- /* every spec shown on the page (same data as the spec cards) */ -}}
+  {{- $props := slice }}{{ range (partial "pd-specs.html" (dict "p" $p "rel" (partial "pd-rel.html" $p))).rows }}{{ if .ld }}
+    {{- $pv := dict "@type" "PropertyValue" "name" .ld "value" .v }}{{ if .code }}{{ $pv = dict "@type" "PropertyValue" "name" .ld "value" .num "unitCode" .code }}{{ end }}
+    {{- $props = $props | append $pv }}{{ end }}{{ end -}}
+  {{- if $props }}{{ $prod = merge $prod (dict "additionalProperty" $props) }}{{ end -}}
   {{- with $p.price }}{{ $prod = merge $prod (dict "offers" (dict "@type" "Offer" "priceCurrency" "INR" "price" (string .) "availability" "https://schema.org/BackOrder" "url" $url)) }}{{ end -}}
-  {{- $crumbs := slice (dict "@type" "ListItem" "position" 1 "name" "Home" "item" (printf "%s/" $base)) (dict "@type" "ListItem" "position" 2 "name" $cat.name "item" (printf "%s/products/category/%s" $base $p.cat)) -}}
-  {{- if $p.sub }}{{ $crumbs = $crumbs | append (dict "@type" "ListItem" "position" 3 "name" $sub "item" (printf "%s/products/category/%s/%s" $base $p.cat $p.sub)) }}{{ end -}}
+  {{- $crumbs := slice (dict "@type" "ListItem" "position" 1 "name" "Home" "item" (printf "%s/" $base)) (dict "@type" "ListItem" "position" 2 "name" $cat.name "item" (partial "clean-url.html" (printf "%s/products/category/%s" $base $p.cat))) -}}
+  {{- if $p.sub }}{{ $crumbs = $crumbs | append (dict "@type" "ListItem" "position" 3 "name" $sub "item" (partial "clean-url.html" (printf "%s/products/category/%s/%s" $base $p.cat $p.sub))) }}{{ end -}}
   {{- $ld = $ld | append $prod (dict "@context" "https://schema.org" "@type" "BreadcrumbList" "itemListElement" $crumbs) -}}
 {{- else if eq .Section "products" -}}
   {{- $title = cond (eq $p.level "subcategory") (printf "%s – %s | %s" .Title $p.catName site.Title) (printf "%s | %s" .Title site.Title) -}}

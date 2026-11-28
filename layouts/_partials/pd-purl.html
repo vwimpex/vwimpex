@@ -1,0 +1,2 @@
+{{- /* URL of a product page, exactly as the host serves it: /product/<slug> (production, uglyURLs + clean URLs) or /product/<slug>/ (hugo server: params.trailingSlash) */ -}}
+{{- return (printf "/product/%s%s" . (cond site.Params.trailingSlash "/" "") | relURL) -}}

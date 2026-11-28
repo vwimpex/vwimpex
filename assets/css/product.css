@@ -27,9 +27,11 @@
 .pd-copy:hover, .pd-copy.is-done { border-color: var(--primary); background: var(--primary-50); }
 .pd-dims { list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 0 0 14px; padding: 0; }
 .pd-dims li { padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: #fff; display: grid; gap: 2px; }
-.pd-dims span { font-size: .72rem; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pd-dims .l { font-size: .72rem; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pd-dims .l em { font-family: var(--font-head); font-style: italic; font-weight: 700; text-transform: none; letter-spacing: 0; font-size: .85rem; color: var(--primary); }
+.pd-dims .v { display: flex; align-items: baseline; gap: 4px; white-space: nowrap; }
 .pd-dims b { font-family: var(--font-head); font-size: 1.25rem; color: var(--ink); line-height: 1.1; }
-.pd-dims i { font-style: normal; font-size: .75rem; color: var(--muted); }
+.pd-dims i { font-style: normal; font-size: .78rem; color: var(--muted); }
 .pd-price { padding: 14px 16px; border-radius: var(--radius-sm); background: var(--primary-50); margin-bottom: 14px; }
 .pd-price-l { font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; color: var(--primary); font-weight: 700; }
 .pd-price-v { margin: 2px 0 0; font-size: 1.7rem; line-height: 1.2; }
@@ -136,14 +138,15 @@ a.vs-btn:hover, .vs-toggle:hover { border-color: var(--primary); color: var(--pr
 .pd-viewing { display: inline-block; padding: 4px 12px; border-radius: 999px; background: var(--primary); color: #fff; font-size: .75rem; font-weight: 600; }
 
 /* carousel: 5 cards per page, 3 on tablet, swipe on mobile */
-.pd-car { position: relative; --gap: 16px; --per: 5; }
+.pd-car { position: relative; --gap: 16px; --per: 5; padding-inline: 48px; }   /* room for the 40px arrows (no overlap with the cards) */
 .pd-track { list-style: none; margin: 0; padding: 4px 2px 8px; scroll-padding-inline: 2px; display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - (var(--per) - 1) * var(--gap)) / var(--per)); gap: var(--gap); overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
 .pd-track::-webkit-scrollbar { display: none; }
 .pd-track > li { scroll-snap-align: start; min-width: 0; display: flex; }
 .pd-arrow { position: absolute; top: 50%; z-index: 3; width: 40px; height: 72px; margin-top: -36px; display: grid; place-items: center; background: #fff; border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); font-size: 1.7rem; line-height: 1; color: var(--ink); cursor: pointer; padding: 0 0 3px; }
-.pd-arrow.prev { left: -20px; } .pd-arrow.next { right: -20px; }
+.pd-arrow.prev { left: 0; } .pd-arrow.next { right: 0; }
 .pd-arrow:hover:not(:disabled) { color: var(--primary); border-color: var(--primary); }
 .pd-arrow:disabled { opacity: .35; cursor: default; }
+.pd-car.no-nav { padding-inline: 0; }
 .pd-car.no-nav .pd-arrow { display: none; }
 .pd-card, .pd-tile { display: flex; flex-direction: column; width: 100%; gap: 6px; padding: 12px; background: #fff; border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-sm); }
 .pd-tile { color: var(--text); text-align: center; align-items: center; }
@@ -189,19 +192,18 @@ a.vs-btn:hover, .vs-toggle:hover { border-color: var(--primary); color: var(--pr
 .pd-bar-name small { color: var(--muted); }
 .pd-bar-price { font-size: 1.1rem; white-space: nowrap; }
 
-@media (min-width: 1340px) { .pd-arrow.prev { left: -54px; } .pd-arrow.next { right: -54px; } }
+@media (min-width: 1340px) { .pd-car { padding-inline: 0; } .pd-arrow.prev { left: -54px; } .pd-arrow.next { right: -54px; } }
 @media (max-width: 1100px) {
   .pd-spec-wrap { grid-template-columns: minmax(0, 1fr); }
   .pd-spec-side { position: static; max-width: 420px; }
   .pd-car { --per: 3; }
-  .pd-arrow.prev { left: -8px; } .pd-arrow.next { right: -8px; }
 }
 @media (max-width: 900px) {
   .pd-layout { grid-template-columns: minmax(0, 1fr); gap: 28px; }
   .pd-gallery { position: static; max-width: 380px; }
 }
 @media (max-width: 640px) {
-  .pd-car { --per: 1.6; }
+  .pd-car { --per: 1.6; padding-inline: 0; }
   .pd-arrow { display: none; }
   .pd-dims { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .vs-row { grid-template-columns: minmax(0, 1fr); }

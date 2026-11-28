@@ -4,11 +4,11 @@
 {{- $mat := "steel" }}{{ range slice "nitride" "ceramic" "hybrid" "plastic" "hightemp" "stainless" }}{{ if in $fs . }}{{ $mat = . }}{{ end }}{{ end -}}
 {{- $seal := "o" }}{{ if in $fs "r" }}{{ $seal = "r" }}{{ else if in $fs "z" }}{{ $seal = "z" }}{{ end -}}
 {{- $tags := dict "c3" "C3 clearance" "c4" "C4 clearance" "k" "Tapered bore" "r" "Rubber sealed" "z" "Shielded" "p" "Polyamide cage" "stainless" "Stainless" "ceramic" "Ceramic" "nitride" "Si₃N₄ balls" "hybrid" "Hybrid" "plastic" "Plastic" "hightemp" "High temp" -}}
-{{- $url := printf "/product/%s" $slug | relURL -}}
+{{- $url := partial "pd-purl.html" $slug -}}
 <article class="pd-card">
-  <a class="pd-card-img" href="{{ $url }}" tabindex="-1" aria-hidden="true">{{ partial "bearing-svg.html" (dict "type" .type "mat" $mat "seal" $seal "size" 120) }}<span class="pd-chip">{{ $brand }}</span></a>
+  <a class="pd-card-img" href="{{ $url }}" tabindex="-1" aria-hidden="true">{{ partial "bearing-svg.html" (dict "type" .type "part" $part "mat" $mat "seal" $seal "size" 120) }}<span class="pd-chip">{{ $brand }}</span></a>
   <h4><a href="{{ $url }}">{{ $brand }} {{ $part }} {{ .type }}{{ with .dims }} {{ . }}{{ end }}</a></h4>
   <p class="pd-card-meta">{{ .type }}</p>
   {{- with $fl }}<ul class="pd-tags">{{ range $fs }}{{ with index $tags . }}<li>{{ . }}</li>{{ end }}{{ end }}</ul>{{ end }}
-  <div class="pd-card-act"><a class="btn btn-ghost btn-sm" href="{{ $url }}">View</a><a class="btn btn-accent btn-sm" href="{{ printf "/getQuote?product=%s" (printf "%s %s" $brand $part | urlquery) | relURL }}" rel="nofollow">Quote</a></div>
+  <div class="pd-card-act"><a class="btn btn-ghost btn-sm" href="{{ $url }}">View</a><a class="btn btn-accent btn-sm" href="{{ partial "pd-url.html" (printf "/getQuote?product=%s" (printf "%s %s" $brand $part | urlquery)) }}" rel="nofollow">Quote</a></div>
 </article>

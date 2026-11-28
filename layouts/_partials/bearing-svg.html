@@ -1,8 +1,21 @@
-{{- /* Bearing illustration (no photos exist). Params: type (sub-category name), mat (steel|stainless|ceramic|nitride|hybrid|plastic|hightemp), seal (r|z|o), size (px), label (alt text, optional)
+{{- /* Bearing illustration (no photos exist). Params: type (sub-category name), part (part number: picks the housing shape), mat (steel|stainless|ceramic|nitride|hybrid|plastic|hightemp), seal (r|z|o), size (px), label (alt text, optional)
        Uses the shared symbols from pd-symbols.html; colours come from CSS (.bs.m-<material>, .s-r, .s-z). */ -}}
 {{- $t := lower (.type | default "") -}}
 {{- $kind := "ring" -}}
-{{- if findRE `self.?align` $t }}{{ $kind = "self" }}
+{{- $pre := "" }}{{ with .part }}{{ with findRE `^[A-Za-z]+` . 1 }}{{ $pre = upper (index . 0) }}{{ end }}{{ end -}}
+{{- $housing := and (findRE `pillow|plummer|flange|take.?up|insert bearing|mounted|mounting unit|housing unit|carriage bearing housing|housings?$` $t) (not (findRE `accessor|nut|washer|sleeve|bushing|adapter` $t)) -}}
+{{- if or $housing (findRE `insert bearing|mounted .*unit` $t) }}
+  {{- /* housing family: the letters of the part number say which one (UCP/SP/P = pillow, UCF/SF/F = flange, UCFL/SFL = oval flange, UCT/ST = take-up, SN/SNL = plummer); else the type name */ -}}
+  {{- $kind = "pillow" -}}
+  {{- if findRE `^(F?SNL?N?|SD[A-Z]?|SE|SAF|SOFN|SNH|SNG)$` $pre }}{{ $kind = "plummer" }}
+  {{- else if findRE `FL[A-Z]?$` $pre }}{{ $kind = "oval" }}
+  {{- else if findRE `F[A-Z]{0,2}$` $pre }}{{ $kind = "flange" }}
+  {{- else if findRE `P[A-Z]{0,3}$` $pre }}{{ $kind = "pillow" }}
+  {{- else if findRE `T(BL)?$` $pre }}{{ $kind = "takeup" }}
+  {{- else if findRE `plummer` $t }}{{ $kind = "plummer" }}
+  {{- else if findRE `flange` $t }}{{ $kind = "flange" }}
+  {{- else if findRE `take.?up` $t }}{{ $kind = "takeup" }}{{ end }}
+{{- else if findRE `self.?align` $t }}{{ $kind = "self" }}
 {{- else if findRE `angular` $t }}{{ $kind = "angular" }}
 {{- else if and (findRE `ball` $t) (not (findRE `transfer|housing|seal|screw|spline|thrust` $t)) }}{{ $kind = "deep" }}
 {{- else if findRE `thrust.*ball|ball.*thrust` $t }}{{ $kind = "deep" }}{{ end -}}

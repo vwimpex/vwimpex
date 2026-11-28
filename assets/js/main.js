@@ -302,8 +302,9 @@ document.querySelectorAll('[data-carousel]').forEach((car) => {
   const label = car.closest('section')?.querySelector('[data-cpage]');
   const geom = () => {
     const items = track.children, n = items.length;
-    const step = items.length > 1 ? items[1].offsetLeft - items[0].offsetLeft : track.clientWidth;
-    const per = Math.max(1, Math.round((track.clientWidth + 1) / (step || 1)));
+    const step = n > 1 ? items[1].offsetLeft - items[0].offsetLeft : track.clientWidth;
+    // cards per page comes from the CSS (--per: 5 / 3 / 1.6), not from the width, so showing/hiding the arrows can't change the layout
+    const per = Math.max(1, Math.floor(parseFloat(getComputedStyle(car).getPropertyValue('--per')) || 1));
     return { n, per, pages: Math.max(1, Math.ceil(n / per)), step };
   };
   const update = () => {

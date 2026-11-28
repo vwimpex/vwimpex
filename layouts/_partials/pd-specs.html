@@ -1,0 +1,40 @@
+{{- /* Every spec the product page shows, as data: used by the spec cards, the top dimension cards and the Product JSON-LD (additionalProperty),
+       so they can never disagree. In: dict "p" (front matter) "rel" (related record). Out: dict unit d D B (strings) Bn Dn dn (floats) wt wtn wtu rows.
+       rows = list of dict g (dim|design|com) k v [ld: PropertyValue name] [num + code: numeric value + UN/CEFACT unit code] */ -}}
+{{- $p := .p }}{{ $rel := .rel }}
+{{- $a := $rel.a | default (slice "cn" "s" "o" "steel" "") }}
+{{- $clr := index $a 0 }}{{ $bk := index $a 1 }}{{ $seal := index $a 2 }}{{ $cage := index $a 4 }}
+{{- $dn := partial "pd-num.html" $p.di }}{{ $Dn := partial "pd-num.html" $p.do }}{{ $Bn := partial "pd-num.html" $p.w }}
+{{- $unit := "mm" }}{{ with $dn.u }}{{ $unit = . }}{{ end }}
+{{- $code := cond (eq $unit "in") "INH" "MMT" }}
+{{- $kg := float ($p.kg | default 0) }}
+{{- $wt := "" }}{{ $wtn := 0.0 }}{{ $wtu := "g" }}{{ $wcode := "GRM" }}
+{{- if gt $kg 0.0 }}
+  {{- if lt $kg 1.0 }}{{ $g := mul $kg 1000 }}{{ $wt = printf "%s g" (cond (ge $kg 0.1) (printf "%.0f" $g) (replaceRE `\.0$` "" (printf "%.1f" $g))) }}{{ $wtn = float (cond (ge $kg 0.1) (printf "%.0f" $g) (replaceRE `\.0$` "" (printf "%.1f" $g))) }}
+  {{- else }}{{ $s := replaceRE `\.0$` "" (printf "%.1f" $kg) }}{{ $wt = printf "%s kg" $s }}{{ $wtn = float $s }}{{ $wtu = "kg" }}{{ $wcode = "KGM" }}{{ end }}
+{{- end }}
+{{- $type := $rel.ty | default $p.subTitle | default $p.subName }}
+{{- $boreTxt := cond (eq $bk "k") "Tapered 1:12 (K)" (partial "pd-norm.html" (dict "f" "bore" "v" $p.bore)) }}
+{{- $cageTxt := partial "pd-norm.html" (dict "f" "cage" "v" $p.cage) }}{{ if and (not $cageTxt) (eq $cage "p") }}{{ $cageTxt = "Polyamide" }}{{ end }}
+{{- $isBearing := findRE `bearing` (lower ($p.subName | default "")) }}
+{{- $sealTxt := cond (eq $seal "r") "Rubber sealed" (cond (eq $seal "z") "Metal shielded" (partial "pd-norm.html" (dict "f" "seal" "v" $p.seal))) }}
+{{- if not (or $isBearing (ne $seal "o")) }}{{ $sealTxt = "" }}{{ end }}
+{{- $lubTxt := partial "pd-norm.html" (dict "f" "lub" "v" $p.lub) }}
+{{- $clrTxt := "" }}{{ if $rel.dc }}{{ $clrTxt = index (dict "cn" "Normal (CN)" "c3" "C3 – greater than normal" "c4" "C4 – greater than C3") $clr }}{{ end }}
+{{- $rows := slice }}
+{{- with $dn.s }}{{ $rows = $rows | append (dict "g" "dim" "k" "Bore diameter (d)" "v" (printf "%s %s" . $unit) "ld" "Bore diameter (d)" "num" $dn.n "code" $code) }}{{ end }}
+{{- with $Dn.s }}{{ $rows = $rows | append (dict "g" "dim" "k" "Outer diameter (D)" "v" (printf "%s %s" . $unit) "ld" "Outer diameter (D)" "num" $Dn.n "code" $code) }}{{ end }}
+{{- with $Bn.s }}{{ $rows = $rows | append (dict "g" "dim" "k" "Width (B)" "v" (printf "%s %s" . $unit) "ld" "Width (B)" "num" $Bn.n "code" $code) }}{{ end }}
+{{- with $p.l }}{{ $rows = $rows | append (dict "g" "dim" "k" "Length" "v" .) }}{{ end }}
+{{- with $wt }}{{ $rows = $rows | append (dict "g" "dim" "k" "Weight" "v" . "ld" "Weight" "num" $wtn "code" $wcode) }}{{ end }}
+{{- with $type }}{{ $rows = $rows | append (dict "g" "design" "k" "Type" "v" .) }}{{ end }}
+{{- with $boreTxt }}{{ $rows = $rows | append (dict "g" "design" "k" "Bore" "v" . "ld" "Bore type") }}{{ end }}
+{{- with $cageTxt }}{{ $rows = $rows | append (dict "g" "design" "k" "Cage" "v" . "ld" "Cage") }}{{ end }}
+{{- with $sealTxt }}{{ $rows = $rows | append (dict "g" "design" "k" "Seal" "v" . "ld" "Seal") }}{{ end }}
+{{- with $lubTxt }}{{ $rows = $rows | append (dict "g" "design" "k" "Lubrication" "v" . "ld" "Lubrication") }}{{ end }}
+{{- with $clrTxt }}{{ $rows = $rows | append (dict "g" "design" "k" "Internal clearance" "v" . "ld" "Internal clearance") }}{{ end }}
+{{- $rows = $rows | append (dict "g" "com" "k" "Brand" "v" $p.brand) (dict "g" "com" "k" "Part number" "v" $p.part) (dict "g" "com" "k" "Category" "v" ($p.catName | default "")) }}
+{{- with $p.hsn }}{{ $rows = $rows | append (dict "g" "com" "k" "HSN code" "v" . "ld" "HSN code") }}{{ end }}
+{{- $rows = $rows | append (dict "g" "com" "k" "GST" "v" "18%") }}
+{{- with $p.moq }}{{ $rows = $rows | append (dict "g" "com" "k" "Minimum order" "v" .) }}{{ end }}
+{{- return (dict "unit" $unit "d" $dn.s "D" $Dn.s "B" $Bn.s "dn" ($dn.n | default 0.0) "Dn" ($Dn.n | default 0.0) "Bn" ($Bn.n | default 0.0) "wt" $wt "type" $type "rows" $rows) -}}

@@ -16,3 +16,8 @@ uglyURLs = false
     from = "/**"
     to = "/404.html"
     status = 404
+
+# `hugo server` serves pages as folders (/product/<slug>/); the templates add the trailing slash to internal links and canonicals
+# so nothing has to redirect. Production (uglyURLs + clean URLs) has no trailing slash.
+[params]
+  trailingSlash = true

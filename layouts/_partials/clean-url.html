@@ -5,4 +5,6 @@
 {{- if ne $u "/" }}{{ $u = strings.TrimSuffix "/" $u }}{{ end -}}
 {{- if eq $u "" }}{{ $u = "/" }}{{ end -}}
 {{- if findRE `^https?://[^/]+$` $u }}{{ $u = printf "%s/" $u }}{{ end -}}
+{{- /* hugo server (params.trailingSlash): pages are folders, so the final URL ends with "/" */ -}}
+{{- if and site.Params.trailingSlash (not (hasSuffix $u "/")) (not (strings.Contains (path.Base $u) ".")) (not (strings.Contains $u "#")) (not (strings.Contains $u "?")) }}{{ $u = printf "%s/" $u }}{{ end -}}
 {{- return $u -}}
