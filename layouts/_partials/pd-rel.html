@@ -1,0 +1,8 @@
+{{- /* Related-data record of one product (empty dict if there is none: e.g. products added in the CMS, or build-related not run) */ -}}
+{{- $n := printf "%s____" (lower (replaceRE `[^A-Za-z0-9]` "" (.part | default ""))) -}}
+{{- $k := substr $n 0 2 -}}
+{{- $split := partialCached "pd-split.html" "x" -}}
+{{- if in $split $k }}{{ $k = substr $n 0 3 }}{{ end -}}
+{{- $shard := partialCached "pd-shard.html" $k $k -}}
+{{- $r := dict -}}{{ with index $shard .slug }}{{ $r = . | transform.Unmarshal }}{{ end -}}
+{{- return $r -}}

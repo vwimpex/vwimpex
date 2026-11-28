@@ -19,7 +19,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@600;700;800&display=swap">
 {{- /* CSS split like the Bionic site: base + components + pages + responsive, bundled by Hugo Pipes */ -}}
-{{- $files := slice "css/tokens.css" "css/base.css" "css/header.css" "css/components.css" "css/pages.css" "css/footer.css" "css/home.css" "css/responsive.css" }}
+{{- $files := slice "css/tokens.css" "css/base.css" "css/header.css" "css/components.css" "css/pages.css" "css/footer.css" "css/home.css" "css/product.css" "css/responsive.css" }}
 {{- $res := slice }}{{ range $files }}{{ $res = $res | append (resources.Get .) }}{{ end }}
 {{- $css := $res | resources.Concat "css/site.css" | minify | fingerprint }}
 <link rel="stylesheet" href="{{ $css.RelPermalink }}" integrity="{{ $css.Data.Integrity }}">

@@ -1,0 +1,11 @@
+{{- /* Bearing illustration (no photos exist). Params: type (sub-category name), mat (steel|stainless|ceramic|nitride|hybrid|plastic|hightemp), seal (r|z|o), size (px), label (alt text, optional)
+       Uses the shared symbols from pd-symbols.html; colours come from CSS (.bs.m-<material>, .s-r, .s-z). */ -}}
+{{- $t := lower (.type | default "") -}}
+{{- $kind := "ring" -}}
+{{- if findRE `self.?align` $t }}{{ $kind = "self" }}
+{{- else if findRE `angular` $t }}{{ $kind = "angular" }}
+{{- else if and (findRE `ball` $t) (not (findRE `transfer|housing|seal|screw|spline|thrust` $t)) }}{{ $kind = "deep" }}
+{{- else if findRE `thrust.*ball|ball.*thrust` $t }}{{ $kind = "deep" }}{{ end -}}
+{{- $mat := .mat | default "steel" -}}{{ if eq $mat "ceramic" }}{{ $mat = "zirconia" }}{{ end -}}
+{{- $size := .size | default 120 -}}
+<svg class="bs m-{{ $mat }}{{ with .seal }}{{ if ne . "o" }} s-{{ . }}{{ end }}{{ end }}" width="{{ $size }}" height="{{ div (mul $size 208) 200 }}" viewBox="0 0 200 208"{{ with .label }} role="img" aria-label="{{ . }}"{{ else }} aria-hidden="true"{{ end }} focusable="false"><use href="#bs-{{ $kind }}"/></svg>

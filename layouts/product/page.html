@@ -8,6 +8,29 @@
 {{- $subTitle = $subTitle | default $p.subName }}
 {{- $dims := partial "product-dims.html" $p }}{{ $img := partial "product-img.html" $p }}
 {{- $brandURL := index (partialCached "brand-map.html" . "brands") (lower (replaceRE `[^A-Za-z0-9]` "" $p.brand)) }}
+{{- $name := printf "%s %s" $p.brand $p.part }}
+{{- /* related data (build-related.mjs): record for this product; empty = sections are hidden */}}
+{{- $rel := partial "pd-rel.html" $p }}
+{{- $a := $rel.a | default (slice "cn" "s" "o" "steel" "") }}
+{{- $clr := index $a 0 }}{{ $bk := index $a 1 }}{{ $seal := index $a 2 }}{{ $mat := index $a 3 }}{{ $cage := index $a 4 }}
+{{- $type := $rel.ty | default $subTitle }}
+{{- $isBearing := findRE `bearing` (lower ($p.subName | default "")) }}
+{{- $dn := partial "pd-num.html" $p.di }}{{ $Dn := partial "pd-num.html" $p.do }}{{ $Bn := partial "pd-num.html" $p.w }}
+{{- $unit := "mm" }}{{ with $dn.u }}{{ $unit = . }}{{ end }}
+{{- $kg := float ($p.kg | default 0) }}
+{{- $wt := "" }}{{ if gt $kg 0.0 }}{{ if lt $kg 1.0 }}{{ $wt = printf "%s g" (replaceRE `\.0$` "" (printf "%.1f" (mul $kg 1000))) }}{{ if ge $kg 0.1 }}{{ $wt = printf "%s g" (printf "%.0f" (mul $kg 1000)) }}{{ end }}{{ else }}{{ $wt = printf "%s kg" (replaceRE `\.0$` "" (printf "%.1f" $kg)) }}{{ end }}{{ end }}
+{{- $quote := printf "/getQuote?product=%s" ($name | urlquery) | relURL }}
+{{- $mailto := printf "mailto:%s?subject=%s" site.Params.email (replace (urlquery (printf "Enquiry: %s" $name)) "+" "%20") }}
+{{- $waText := printf "Hi VW Impex, I need a quote for %s%s. Qty: {qty}" $name (cond (ne $dims "") (printf " (%s)" $dims) "") }}
+{{- $wa := printf "https://wa.me/919316231776?text=%s" (replace (urlquery $waText) "+" "%20") }}
+{{- $realImg := and $p.img (not (hasSuffix $p.img "/")) }}
+{{- $catImg := "" }}{{ $ci := $catData.image }}{{ range $catData.subcategories }}{{ if and (eq .slug $p.sub) .image }}{{ $ci = .image }}{{ end }}{{ end }}{{ with $ci }}{{ $catImg = partial "img-url.html" . }}{{ end }}
+{{- $clrName := dict "cn" "Normal (CN)" "c3" "C3" "c4" "C4" }}
+{{- $price := 0.0 }}{{ with $p.price }}{{ $price = float . }}{{ end }}
+{{- $priceTxt := "" }}{{ if gt $price 0.0 }}{{ $priceTxt = cond (eq $price (float (int $price))) (lang.FormatNumber 0 $price) (lang.FormatNumber 2 $price) }}{{ end }}
+{{- $gst := div (math.Round (mul (mul $price 1.18) 100)) 100.0 }}
+{{- $gstTxt := "" }}{{ if gt $price 0.0 }}{{ $gstTxt = cond (eq $gst (float (int $gst))) (lang.FormatNumber 0 $gst) (lang.FormatNumber 2 $gst) }}{{ end }}
+{{ partial "pd-symbols.html" . }}
 <section class="page-hero page-hero-product">
   <div class="container">
     <nav class="breadcrumb" aria-label="Breadcrumb">
@@ -19,87 +42,396 @@
   </div>
 </section>
 
-<section class="section section-tight">
-  <div class="container product-layout">
-    <div class="product-gallery card">
-      <img src="{{ $img }}" alt="{{ $.Title }}" width="420" height="420" decoding="async" fetchpriority="high">
-      <span class="brand-chip">{{ $p.brand }}</span>
+{{- /* ================= TOP: gallery + short info ================= */}}
+<section class="section-tight pd-top">
+  <div class="container pd-layout">
+    <div class="pd-gallery">
+      <div class="pd-stage">
+        <div class="pd-pane" data-pane="ill">
+          {{- if $realImg }}<img src="{{ $img }}" alt="{{ $name }}" width="300" height="300" decoding="async" fetchpriority="high">
+          {{- else }}{{ partial "bearing-svg.html" (dict "type" $p.subName "mat" $mat "seal" $seal "size" 300 "label" (printf "%s %s illustration" $name $type)) }}{{ end }}
+        </div>
+        {{- with $catImg }}<div class="pd-pane" data-pane="photo" hidden><img src="{{ . }}" alt="{{ $subTitle }}" width="300" height="300" loading="lazy" decoding="async" onerror="this.remove()"></div>{{ end }}
+        <span class="pd-chip">{{ $p.brand }}</span>
+      </div>
+      <div class="pd-thumbs">
+        <button type="button" class="is-on" data-thumb="ill" aria-label="Show illustration">{{ if $realImg }}<img src="{{ $img }}" alt="" width="48" height="48" loading="lazy">{{ else }}{{ partial "bearing-svg.html" (dict "type" $p.subName "mat" $mat "seal" $seal "size" 48) }}{{ end }}</button>
+        {{- with $catImg }}<button type="button" data-thumb="photo" aria-label="Show category photo"><img src="{{ . }}" alt="" width="48" height="48" loading="lazy" onerror="this.parentNode.remove()"></button>{{ end }}
+      </div>
+      {{- if not $realImg }}<p class="pd-note">Illustration — actual product may vary</p>{{ end }}
     </div>
 
-    <div class="product-info">
-      <p class="eyebrow">{{ $subTitle }}</p>
-      <h1 class="product-title">{{ $p.brand }} <span>{{ $p.part }}</span></h1>
-      {{ with $dims }}<p class="product-dims">{{ . }}</p>{{ end }}
-      {{ with $p.price }}<p class="price price-lg"><span data-inr="{{ . }}">₹{{ lang.FormatNumber 2 (float .) }}</span> <small>excl. GST</small></p>{{ end }}
-
-      <ul class="quote-points">
-        <li>{{ partial "icon.html" (dict "name" "check" "size" 18) }} Availability: <strong>Sourced to order</strong></li>
-        <li>{{ partial "icon.html" (dict "name" "truck" "size" 18) }} Standard dispatch: <strong>7–9 business days</strong></li>
-        {{ with $p.moq }}<li>{{ partial "icon.html" (dict "name" "box" "size" 18) }} Minimum order: <strong>{{ . }}</strong></li>{{ end }}
-      </ul>
-
-      <div class="hero-actions">
-        <a class="btn btn-primary btn-lg" href="{{ printf "/getQuote?product=%s" (printf "%s %s" $p.brand $p.part | urlquery) | relURL }}" rel="nofollow">Get a Quote</a>
-        <a class="btn btn-ghost btn-lg" href="mailto:{{ site.Params.email }}?subject={{ printf "Enquiry: %s %s" $p.brand $p.part | urlquery }}">Email us</a>
+    <div class="pd-info">
+      <div class="pd-badges">
+        <a class="pd-pill" href="{{ printf "%s/%s" $catURL ($p.sub | default "") | relURL }}">{{ $subTitle }}</a>
+        <span class="pd-genuine">{{ partial "icon.html" (dict "name" "check" "size" 14) }} Genuine {{ $p.brand }}</span>
       </div>
-      <p class="muted small">Get a quote for exact pricing and lead time.</p>
+      <h1 class="pd-title">{{ $p.brand }} <span>{{ $p.part }}</span></h1>
+      <p class="pd-sub">Part no. <strong>{{ $p.part }}</strong> <button type="button" class="pd-copy" data-copy="{{ $p.part }}" aria-label="Copy part number">{{ partial "icon.html" (dict "name" "copy" "size" 15) }}<span>Copy</span></button>{{ with $p.hsn }} · HSN {{ . }}{{ end }}</p>
+
+      {{- if or $dn.s $Dn.s $Bn.s $wt }}
+      <ul class="pd-dims">
+        {{- with $dn.s }}<li><span>Bore d</span><b>{{ . }}</b><i>{{ $unit }}</i></li>{{ end }}
+        {{- with $Dn.s }}<li><span>Outer dia. D</span><b>{{ . }}</b><i>{{ $unit }}</i></li>{{ end }}
+        {{- with $Bn.s }}<li><span>Width B</span><b>{{ . }}</b><i>{{ $unit }}</i></li>{{ end }}
+        {{- with $wt }}<li><span>Weight</span><b>{{ index (split . " ") 0 }}</b><i>{{ index (split . " ") 1 }}</i></li>{{ end }}
+      </ul>
+      {{- end }}
+
+      <div class="pd-price">
+        <span class="pd-price-l">{{ if gt $price 0.0 }}Indicative price{{ else }}Price{{ end }}</span>
+        {{- if gt $price 0.0 }}
+        <p class="price pd-price-v"><span data-inr="{{ $p.price }}">₹{{ $priceTxt }}</span> <small>excl. GST</small></p>
+        <p class="pd-price-s"><span data-inr="{{ $gst }}">₹{{ $gstTxt }}</span> incl. 18% GST · Volume pricing on request</p>
+        {{- else }}
+        <p class="pd-price-v pd-price-req">Price on request</p>
+        <p class="pd-price-s">Get exact price &amp; lead time within 1 business day</p>
+        {{- end }}
+      </div>
+
+      {{- /* ---- Variant selector (Amazon style, 3 rows) ---- */}}
+      {{- $sb := $rel.sb | default slice }}{{ $ss := $rel.ss | default slice }}{{ $cl := $rel.cl | default slice }}
+      {{- if or $sb $ss $cl }}
+      <div class="pd-vs">
+        {{- if $sb }}
+        <div class="vs-row"><div class="vs-label">Brand</div>
+          <div class="vs-opts">
+            {{- range $sb }}{{ $cur := eq (index . 0) $p.slug }}
+            {{ partial "pd-vs.html" (dict "cur" $cur "href" (printf "/product/%s" (index . 0) | relURL) "b" (index . 1) "small" (index . 2)) }}
+            {{- end }}
+          </div>
+        </div>
+        {{- end }}
+        {{- if $ss }}
+        {{- $n := len $ss }}{{ $ci := 0 }}{{ range $i, $r := $ss }}{{ if eq (index $r 0) $p.slug }}{{ $ci = $i }}{{ end }}{{ end }}
+        {{- $s0 := sub $ci 2 }}{{ if gt (add $s0 5) $n }}{{ $s0 = sub $n 5 }}{{ end }}{{ if lt $s0 0 }}{{ $s0 = 0 }}{{ end }}
+        {{- $s1 := add $s0 5 }}{{ if gt $s1 $n }}{{ $s1 = $n }}{{ end }}
+        <div class="vs-row"><div class="vs-label">Size <small>{{ $unit }}</small></div>
+          <div class="vs-opts vs-sizes">
+            {{- range $i, $r := $ss }}{{ if and (ge $i $s0) (lt $i $s1) }}{{ $cur := eq (index $r 0) $p.slug }}{{ $far := ge (math.Abs (sub $i $ci)) 2 }}
+            {{ partial "pd-vs.html" (dict "cur" $cur "href" (printf "/product/%s" (index $r 0) | relURL) "b" (index $r 1) "small" (index $r 2) "cls" (cond $far "vs-far" "")) }}
+            {{- end }}{{ end }}
+            {{- if gt $n 5 }}<button type="button" class="vs-btn vs-toggle" data-more-toggle aria-expanded="false" aria-controls="vs-more-sizes">+{{ sub $n (sub $s1 $s0) }} more sizes</button>{{ end }}
+          </div>
+          {{- if gt $n 5 }}
+          <div class="vs-opts vs-more" id="vs-more-sizes" hidden>
+            {{- range $i, $r := $ss }}{{ if not (and (ge $i $s0) (lt $i $s1)) }}
+            <a class="vs-btn" href="{{ printf "/product/%s" (index $r 0) | relURL }}"><b>{{ index $r 1 }}</b><small>{{ index $r 2 }}</small></a>
+            {{- end }}{{ end }}
+          </div>
+          {{- end }}
+        </div>
+        {{- end }}
+        {{- if $cl }}
+        <div class="vs-row"><div class="vs-label">Internal clearance</div>
+          <div class="vs-opts">
+            {{- range $i, $c := $cl }}{{ $key := index (slice "cn" "c3" "c4") $i }}{{ $nm := index $clrName $key }}
+            {{- if not (reflect.IsSlice $c) }}{{ if $c }}<span class="vs-btn is-cur" aria-current="true"><b>{{ $nm }}</b></span>
+            {{- else }}<span class="vs-btn is-off" aria-disabled="true"><b>{{ $nm }}</b><small>Not available</small></span>{{ end }}
+            {{- else }}<a class="vs-btn" href="{{ printf "/product/%s" (index $c 0) | relURL }}"><b>{{ $nm }}</b><small>{{ with index $c 2 }}{{ . }} · {{ end }}{{ index $c 1 }}</small></a>{{ end }}
+            {{- end }}
+          </div>
+        </div>
+        {{- end }}
+        <a class="pd-more-link" href="#{{ if $rel.v }}ix-var{{ else }}alternatives{{ end }}">Seal, bore, material aur doosre options neeche dekhein ↓</a>
+      </div>
+      {{- end }}
+
+      <div class="pd-buy" data-buyrow>
+        <div class="pd-qty" data-qty role="group" aria-label="Quantity">
+          <button type="button" data-qty-dec aria-label="Decrease quantity">{{ partial "icon.html" (dict "name" "minus" "size" 16) }}</button>
+          <input type="text" inputmode="numeric" value="1" aria-label="Quantity" data-qty-input maxlength="6">
+          <button type="button" data-qty-inc aria-label="Increase quantity">{{ partial "icon.html" (dict "name" "plus" "size" 16) }}</button>
+        </div>
+        <a class="btn btn-accent btn-lg pd-quote" href="{{ $quote }}" data-quote="{{ $quote }}" rel="nofollow">Get a Quote</a>
+        <a class="pd-ico" href="{{ $mailto }}" aria-label="Email us about {{ $name }}" title="Email">{{ partial "icon.html" (dict "name" "mail" "size" 20) }}</a>
+        <a class="pd-ico pd-ico-wa" href="{{ $wa }}" data-wa="{{ $waText }}" target="_blank" rel="noopener" aria-label="WhatsApp us about {{ $name }}" title="WhatsApp">{{ partial "icon.html" (dict "name" "whatsapp" "size" 20) }}</a>
+      </div>
+
+      <ul class="pd-tiles">
+        <li>{{ partial "icon.html" (dict "name" "check" "size" 18) }}<span>Availability</span><b>Sourced to order</b></li>
+        <li>{{ partial "icon.html" (dict "name" "truck" "size" 18) }}<span>Dispatch</span><b>7–9 business days</b></li>
+        <li>{{ partial "icon.html" (dict "name" "clock" "size" 18) }}<span>Quote reply within</span><b>1 business day</b></li>
+      </ul>
+      <p class="pd-trust">{{ partial "icon.html" (dict "name" "shield" "size" 16) }} 100% genuine · GST invoice · Pan-India &amp; export</p>
       {{- /* Editors only: opens this product in the CMS (existing CMS file) or a new CMS entry pre-filled with the current data */}}
       {{- $fields := slice "title" "slug" "brand" "part" "cat" "sub" "subName" "price" "di" "do" "w" "l" "kg" "bore" "cage" "seal" "lub" "moq" "hsn" "pdf" "img" "desc" "tech" }}
       {{- $q := slice }}{{ range $f := $fields }}{{ with (cond (eq $f "title") $.Title (index $p $f)) }}{{ $q = $q | append (printf "%s=%s" $f (replace (urlquery (string .)) "+" "%20")) }}{{ end }}{{ end }}
       {{- $editURL := printf "/admin/#/collections/products/new?%s" (delimit $q "&") }}
       {{- if index (partialCached "cms-products.html" . "cms") $p.slug }}{{ $editURL = printf "/admin/#/collections/products/entries/%s" $p.slug }}{{ end }}
       <a class="edit-link" hidden data-editor-only href="{{ $editURL | safeURL }}">✎ Edit this product in CMS</a>
+    </div>
+  </div>
+</section>
 
+{{- /* ================= DETAILS ================= */}}
+<section class="pd-details">
+  {{- $hasDc := $rel.dc | default slice }}
+  {{- $ob := $rel.ob | default slice }}
+  <nav class="pd-tabs" aria-label="Product sections" data-tabs>
+    <div class="container">
+      <a href="#specs" class="is-on">Specifications</a>
+      {{- if $hasDc }}<a href="#decoded">Part number decoded</a>{{ end }}
+      <a href="#faq">FAQ</a>
+      <a href="#alternatives">Alternatives</a>
+    </div>
+  </nav>
 
-      <table class="spec-table">
-        <caption>Specifications</caption>
-        <tbody>
-          <tr><th>Brand</th><td>{{ with $brandURL }}<a href="{{ . }}">{{ $p.brand }}</a>{{ else }}{{ $p.brand }}{{ end }}</td></tr>
-          <tr><th>Part number</th><td>{{ $p.part }}</td></tr>
-          <tr><th>Category</th><td><a href="{{ $catURL | relURL }}">{{ $catName }}</a></td></tr>
-          {{ with $p.di }}<tr><th>Inner diameter (d)</th><td>{{ . }}</td></tr>{{ end }}
-          {{ with $p.do }}<tr><th>Outer diameter (D)</th><td>{{ . }}</td></tr>{{ end }}
-          {{ with $p.w }}<tr><th>Width (B)</th><td>{{ . }}</td></tr>{{ end }}
-          {{ with $p.l }}<tr><th>Length</th><td>{{ . }}</td></tr>{{ end }}
-          {{ with $p.kg }}<tr><th>Weight</th><td>{{ . }} kg</td></tr>{{ end }}
-          {{ with $p.bore }}<tr><th>Bore</th><td>{{ . }}</td></tr>{{ end }}
-          {{ with $p.cage }}<tr><th>Cage</th><td>{{ . }}</td></tr>{{ end }}
-          {{ with $p.seal }}<tr><th>Seal</th><td>{{ . }}</td></tr>{{ end }}
-          {{ with $p.lub }}<tr><th>Lubrication</th><td>{{ . }}</td></tr>{{ end }}
-          {{ with $p.hsn }}<tr><th>HSN code</th><td>{{ . }}</td></tr>{{ end }}
-        </tbody>
-      </table>
+  <div class="container pd-spec-wrap" id="specs" data-spy>
+    <div class="pd-spec-main">
+      <h2 class="pd-h2">Specifications</h2>
+      <div class="pd-cards">
+        <div class="pd-spec">
+          <h3>Dimensions</h3>
+          <dl>
+            {{- with $dn.s }}{{ partial "pd-row.html" (dict "k" "Bore diameter (d)" "v" (printf "%s %s" . $unit)) }}{{ end }}
+            {{- with $Dn.s }}{{ partial "pd-row.html" (dict "k" "Outer diameter (D)" "v" (printf "%s %s" . $unit)) }}{{ end }}
+            {{- with $Bn.s }}{{ partial "pd-row.html" (dict "k" "Width (B)" "v" (printf "%s %s" . $unit)) }}{{ end }}
+            {{- with $p.l }}{{ partial "pd-row.html" (dict "k" "Length" "v" .) }}{{ end }}
+            {{- with $wt }}{{ partial "pd-row.html" (dict "k" "Weight" "v" .) }}{{ end }}
+          </dl>
+        </div>
+        <div class="pd-spec">
+          <h3>Design</h3>
+          <dl>
+            {{- partial "pd-row.html" (dict "k" "Type" "v" $type) }}
+            {{- $boreTxt := cond (eq $bk "k") "Tapered 1:12 (K)" (partial "pd-norm.html" (dict "f" "bore" "v" $p.bore)) }}
+            {{- partial "pd-row.html" (dict "k" "Bore" "v" $boreTxt) }}
+            {{- $cageTxt := partial "pd-norm.html" (dict "f" "cage" "v" $p.cage) }}{{ if and (not $cageTxt) (eq $cage "p") }}{{ $cageTxt = "Polyamide" }}{{ end }}
+            {{- partial "pd-row.html" (dict "k" "Cage" "v" $cageTxt) }}
+            {{- $sealTxt := cond (eq $seal "r") "Rubber sealed" (cond (eq $seal "z") "Metal shielded" (partial "pd-norm.html" (dict "f" "seal" "v" $p.seal))) }}
+            {{- if or $isBearing (ne $seal "o") }}{{ partial "pd-row.html" (dict "k" "Seal" "v" $sealTxt) }}{{ end }}
+            {{- partial "pd-row.html" (dict "k" "Lubrication" "v" (partial "pd-norm.html" (dict "f" "lub" "v" $p.lub))) }}
+            {{- if $rel.dc }}{{ partial "pd-row.html" (dict "k" "Internal clearance" "v" (index (dict "cn" "Normal (CN)" "c3" "C3 – greater than normal" "c4" "C4 – greater than C3") $clr)) }}{{ end }}
+          </dl>
+        </div>
+        <div class="pd-spec">
+          <h3>Commercial</h3>
+          <dl>
+            {{- partial "pd-row.html" (dict "k" "Brand" "h" true "v" (cond (ne $brandURL "") (printf `<a href="%s">%s</a>` $brandURL $p.brand) $p.brand)) }}
+            {{- partial "pd-row.html" (dict "k" "Part number" "v" $p.part) }}
+            {{- partial "pd-row.html" (dict "k" "Category" "h" true "v" (printf `<a href="%s">%s</a>` ($catURL | relURL) $catName)) }}
+            {{- partial "pd-row.html" (dict "k" "HSN code" "v" $p.hsn) }}
+            {{- partial "pd-row.html" (dict "k" "GST" "v" "18%") }}
+            {{- partial "pd-row.html" (dict "k" "Minimum order" "v" $p.moq) }}
+          </dl>
+        </div>
+      </div>
+      {{- if or $p.desc $p.tech }}
+      <div class="pd-about">
+        {{ with $p.desc }}<p>{{ . | replaceRE `(?i)polymide` "Polyamide" | htmlEscape | replaceRE "\n+" "<br>" | safeHTML }}</p>{{ end }}
+        {{ with $p.tech }}<h3>Technical details</h3><p>{{ . | replace "\\\"" "\"" | replaceRE `(?i)polymide` "Polyamide" | htmlEscape | replaceRE "\n+" "<br>" | safeHTML }}</p>{{ end }}
+      </div>
+      {{- end }}
       {{ with $p.pdf }}<a class="link-arrow" href="{{ . }}" rel="noopener">Download datasheet (PDF) {{ partial "icon.html" (dict "name" "arrow" "size" 16) }}</a>{{ end }}
     </div>
+    {{- if and $isBearing $dn.s $Dn.s }}
+    <aside class="pd-spec-side"><div class="pd-drawcard">
+      <h3>Dimension drawing</h3>
+      {{ partial "pd-dimdraw.html" (dict "d" $dn.s "D" $Dn.s "B" $Bn.s "u" $unit) }}
+      <p class="pd-note">Schematic, not to scale</p>
+    </div></aside>
+    {{- end }}
   </div>
 
-  {{- if or $p.desc $p.tech }}
-  <div class="container product-details">
-    <h2 class="block-title">Details</h2>
-    <div class="prose">
-      {{ with $p.desc }}<p>{{ . | htmlEscape | replaceRE "\n+" "<br>" | safeHTML }}</p>{{ end }}
-      {{ with $p.tech }}<h3>Technical details</h3><p>{{ . | htmlEscape | replaceRE "\n+" "<br>" | safeHTML }}</p>{{ end }}
-    </div>
-  </div>
-  {{- end }}
-
-  {{- /* Related products: 8 products of the same sub-category (picked from the id, so every product gets links from other products) */}}
-  {{- $pool := partialCached "products-in.html" (dict "cat" $p.cat "sub" ($p.sub | default "")) $p.cat ($p.sub | default "") }}
-  {{- $n := len $pool }}
-  {{- if gt $n 1 }}
-  <div class="container product-related">
-    <h2 class="block-title">Related {{ $subTitle | default $catName }} products</h2>
-    <ul class="related-list">
-      {{- $shown := 0 }}
-      {{- range seq 0 15 }}
-        {{- if lt $shown 8 }}
-        {{- $r := index $pool (mod (add (mul (int ($p.id | default 0)) 7) (mul . 131)) $n) }}
-        {{- if ne $r.slug $p.slug }}<li><a href="{{ printf "/product/%s" $r.slug | relURL }}">{{ $r.brand }} {{ $r.part }}</a></li>{{ $shown = add $shown 1 }}{{ end }}
-        {{- end }}
+  {{- if $hasDc }}
+  <div class="container pd-block" id="decoded" data-spy>
+    <h2 class="pd-h2">Part number decoded: <span>{{ $p.part }}</span></h2>
+    <ul class="pd-dec">
+      {{- range $hasDc }}
+      <li class="dc-{{ index . 1 }}"><b>{{ index . 0 }}</b><span>{{ index . 2 }}</span><small>{{ index . 3 }}</small></li>
       {{- end }}
     </ul>
   </div>
   {{- end }}
+
+  {{- /* FAQ (+ FAQPage JSON-LD) */}}
+  {{- $faq := slice }}
+  {{- $mean := slice }}{{ range $hasDc }}{{ $mean = $mean | append (printf "%s = %s (%s)" (index . 0) (index . 3) (index . 2)) }}{{ end }}
+  {{- if $mean }}{{ $faq = $faq | append (dict "q" (printf "What does %s mean?" $name) "a" (printf "%s is read as: %s." $p.part (delimit $mean "; "))) }}{{ end }}
+  {{- if $ob }}
+    {{- $names := slice }}{{ range first 6 $ob }}{{ $names = $names | append (printf "%s %s" (index . 1) (index . 2)) }}{{ end }}
+    {{- $faq = $faq | append (dict "q" (printf "Which brands are interchangeable with %s?" $name) "a" (printf "%s%s is a %s bearing. Parts with the same dimensions and type from other brands: %s. Always check the clearance, seals and cage before replacing." $name (cond (ne $dims "") (printf " (%s)" $dims) "") (lower $type) (delimit $names ", "))) }}
+  {{- end }}
+  {{- if $rel.cl }}{{ $faq = $faq | append (dict "q" "When should I choose C3 clearance?" "a" "C3 has more internal clearance than Normal (CN). Choose it when the inner ring runs hotter than the outer ring, with interference fits on the shaft or housing, at high speeds or with misalignment, so the bearing keeps working clearance when it heats up. For light loads at normal temperature, Normal (CN) is usually enough.") }}{{ end }}
+  {{- $faq = $faq | append (dict "q" (printf "What is the delivery time for %s?" $name) "a" "Parts are sourced to order. We reply to every quote request within 1 business day, and standard dispatch is 7–9 business days after order confirmation. We ship Pan-India and export worldwide with a GST invoice.") }}
+  <div class="container pd-block" id="faq" data-spy>
+    <h2 class="pd-h2">Frequently asked questions</h2>
+    <div class="pd-faq">
+      {{- range $i, $f := $faq }}
+      <details{{ if eq $i 0 }} open{{ end }}><summary>{{ $f.q }}</summary><p>{{ $f.a }}</p></details>
+      {{- end }}
+    </div>
+    {{- $ents := slice }}{{ range $faq }}{{ $ents = $ents | append (dict "@type" "Question" "name" .q "acceptedAnswer" (dict "@type" "Answer" "text" .a)) }}{{ end }}
+    <script type="application/ld+json">{{ dict "@context" "https://schema.org" "@type" "FAQPage" "mainEntity" $ents | jsonify | safeJS }}</script>
+  </div>
+
+{{- /* ================= ALTERNATIVES (inside .pd-details so the sticky tab bar stays while it is shown) ================= */}}
+{{- $v := $rel.v | default slice }}{{ $mt := $rel.mt | default slice }}{{ $ot := $rel.ot | default slice }}{{ $sg := $rel.sg | default slice }}{{ $ac := $rel.ac | default slice }}
+{{- $cats := dict "housings" "Housings" "sealssnap-rings" "Seals & snap rings" "tools-for-bearings" "Tools for bearings" "bearing-accessories" "Bearing accessories" }}
+<section class="pd-alt" id="alternatives" data-spy>
+  <div class="pd-alt-head">
+    <div class="container">
+      <p class="pd-eyebrow">Find the right match</p>
+      <h2>Alternatives &amp; compatible parts</h2>
+      <nav class="pd-anchors" aria-label="Alternatives">
+        {{- if gt (len $v) 1 }}<a href="#ix-var">Compare variants</a>{{ end }}
+        {{- if $ob }}<a href="#ix-brands">Other brands</a>{{ end }}
+        {{- if $mt }}<a href="#ix-mat">Special materials</a>{{ end }}
+        {{- if $ot }}<a href="#ix-types">Other types</a>{{ end }}
+        {{- if $sg }}<a href="#ix-bore">Same bore</a>{{ end }}
+        <a href="#ix-acc">Accessories</a>
+        <a href="#ix-more">Browse more</a>
+      </nav>
+    </div>
+  </div>
+  <div class="container">
+
+  {{- /* 1. compare variants */}}
+  {{- if gt (len $v) 1 }}
+  <section class="pd-sec" id="ix-var">
+    <header class="pd-sec-h"><h3>Compare {{ $p.brand }} {{ $rel.n }} variants</h3></header>
+    <div class="pd-tablewrap"><table class="pd-table">
+      <thead><tr><th>Part number</th><th>Clearance</th><th>Bore</th><th>Seal</th><th>Cage</th><th><span class="sr-only">View</span></th></tr></thead>
+      <tbody>
+      {{- range $v }}{{ $cur := eq (index . 0) $p.slug }}
+      <tr{{ if $cur }} class="is-cur"{{ end }}>
+        <td><a href="{{ printf "/product/%s" (index . 0) | relURL }}">{{ $p.brand }} {{ index . 1 }}</a></td>
+        <td>{{ index $clrName (index . 2) }}</td>
+        <td>{{ cond (eq (index . 3) "k") "Tapered" "Straight" }}</td>
+        <td>{{ index (dict "r" "Rubber sealed" "z" "Shielded" "o" "Open") (index . 4) }}</td>
+        <td>{{ with index . 5 }}{{ index (dict "p" "Polyamide" "s" "Steel" "b" "Brass") . }}{{ else }}—{{ end }}</td>
+        <td>{{ if $cur }}<span class="pd-viewing">Viewing</span>{{ else }}<a class="btn btn-ghost btn-sm" href="{{ printf "/product/%s" (index . 0) | relURL }}">View</a>{{ end }}</td>
+      </tr>
+      {{- end }}
+      </tbody></table></div>
+  </section>
+  {{- end }}
+
+  {{- /* 2. same size, other brands */}}
+  {{- if $ob }}
+  <section class="pd-sec" id="ix-brands">
+    <header class="pd-sec-h"><h3>Same size in other brands</h3>{{ if gt (len $ob) 5 }}<span class="pd-page" data-cpage></span>{{ end }}</header>
+    <div class="pd-car" data-carousel>
+      <button type="button" class="pd-arrow prev" data-prev aria-label="Previous" disabled>‹</button>
+      <ul class="pd-track" data-track>
+        {{- range $ob }}<li>{{ partial "pd-card.html" (dict "r" . "type" $type "dims" $dims) }}</li>{{ end }}
+      </ul>
+      <button type="button" class="pd-arrow next" data-next aria-label="Next">›</button>
+    </div>
+  </section>
+  {{- end }}
+
+  {{- /* 3. special materials */}}
+  {{- if $mt }}
+  {{- $use := dict "hightemp" "For hot running conditions (typically above 120 °C)" "ceramic" "Corrosion-proof, electrically insulating, non-magnetic" "nitride" "Si₃N₄ balls: high speed, long life, electrical insulation" "stainless" "For wet, washdown and food-grade areas" "hybrid" "Ceramic balls in steel rings: high speed, lower heat" "plastic" "Light, silent and chemical resistant" }}
+  {{- $mname := dict "hightemp" "High-temperature" "ceramic" "Ceramic" "nitride" "Silicon nitride" "stainless" "Stainless steel" "hybrid" "Hybrid ceramic" "plastic" "Plastic" }}
+  <section class="pd-sec" id="ix-mat">
+    <header class="pd-sec-h"><h3>Same size — special materials</h3>{{ if gt (len $mt) 5 }}<span class="pd-page" data-cpage></span>{{ end }}</header>
+    <div class="pd-car" data-carousel>
+      <button type="button" class="pd-arrow prev" data-prev aria-label="Previous" disabled>‹</button>
+      <ul class="pd-track" data-track>
+        {{- range $mt }}
+        <li><a class="pd-tile" href="{{ printf "/product/%s" (index . 2) | relURL }}">
+          {{ partial "bearing-svg.html" (dict "type" $p.subName "mat" (index . 0) "size" 96) }}
+          <h4>{{ index $mname (index . 0) }} {{ lower $type }}</h4>
+          <p>{{ index $use (index . 0) }}</p>
+          <span class="pd-tile-go">{{ index . 1 }} option{{ if gt (index . 1) 1 }}s{{ end }} →</span>
+        </a></li>
+        {{- end }}
+      </ul>
+      <button type="button" class="pd-arrow next" data-next aria-label="Next">›</button>
+    </div>
+  </section>
+  {{- end }}
+
+  {{- /* 4. same size, other bearing types */}}
+  {{- if $ot }}
+  <section class="pd-sec" id="ix-types">
+    <header class="pd-sec-h"><h3>Same size in other bearing types</h3>{{ if gt (len $ot) 5 }}<span class="pd-page" data-cpage></span>{{ end }}</header>
+    <div class="pd-car" data-carousel>
+      <button type="button" class="pd-arrow prev" data-prev aria-label="Previous" disabled>‹</button>
+      <ul class="pd-track" data-track>
+        {{- range $ot }}
+        <li><a class="pd-tile" href="{{ printf "/product/%s" (index . 2) | relURL }}">
+          {{ partial "bearing-svg.html" (dict "type" (index . 0) "size" 96) }}
+          <h4>{{ index . 0 }}</h4>
+          <p>{{ index . 3 }} {{ index . 4 }} · {{ $dims }}</p>
+          <span class="pd-tile-go">{{ index . 1 }} option{{ if gt (index . 1) 1 }}s{{ end }} →</span>
+        </a></li>
+        {{- end }}
+      </ul>
+      <button type="button" class="pd-arrow next" data-next aria-label="Next">›</button>
+    </div>
+  </section>
+  {{- end }}
+
+  {{- /* 5. same bore, heavier series */}}
+  {{- if $sg }}
+  <section class="pd-sec" id="ix-bore">
+    <header class="pd-sec-h"><h3>Same {{ $dn.s }} {{ $unit }} bore — heavier series</h3></header>
+    <div class="pd-bore">
+      {{- range $sg }}
+      {{- $pt := split (replace (index . 0) " in" "") "×" }}
+      {{- $gD := float (index $pt 1) }}{{ $gB := 0.0 }}{{ if gt (len $pt) 2 }}{{ $gB = float (index $pt 2) }}{{ end }}
+      <div class="pd-col">
+        <h4>{{ with index . 1 }}{{ . }} · {{ end }}{{ index . 0 }} {{ if ne $unit "in" }}mm{{ end }}</h4>
+        <p>{{ if and (gt $gB 0.0) (gt $Bn.n 0.0) }}{{ $dB := sub $gB $Bn.n }}{{ if gt $dB 0.0 }}+{{ replaceRE `\.0$` "" (printf "%.1f" $dB) }} {{ $unit }} wider{{ else if lt $dB 0.0 }}{{ replaceRE `\.0$` "" (printf "%.1f" $dB) }} {{ $unit }} width{{ else }}Same width{{ end }} · {{ end }}D +{{ replaceRE `\.0$` "" (printf "%.1f" (sub $gD $Dn.n)) }} {{ $unit }}</p>
+        <ul>{{ range index . 2 }}<li><a href="{{ printf "/product/%s" (index . 0) | relURL }}">{{ index . 1 }} {{ index . 2 }}</a></li>{{ end }}</ul>
+      </div>
+      {{- end }}
+    </div>
+  </section>
+  {{- end }}
+
+  {{- /* 6. accessories */}}
+  <section class="pd-sec" id="ix-acc">
+    <header class="pd-sec-h"><h3>Accessories</h3>{{ if gt (add (len $ac) 4) 5 }}<span class="pd-page" data-cpage></span>{{ end }}</header>
+    <div class="pd-car" data-carousel>
+      <button type="button" class="pd-arrow prev" data-prev aria-label="Previous" disabled>‹</button>
+      <ul class="pd-track" data-track>
+        {{- range $ac }}
+        <li><a class="pd-tile" href="{{ printf "/product/%s" (index . 0) | relURL }}">
+          {{ partial "bearing-svg.html" (dict "type" "seal" "size" 96) }}
+          <h4>{{ index . 1 }} {{ index . 2 }}</h4>
+          <p>{{ index . 4 }}{{ with index . 3 }} · {{ . }}{{ end }}</p>
+          <span class="pd-tile-go">View →</span>
+        </a></li>
+        {{- end }}
+        {{- range $slug, $nm := $cats }}{{ $cd := index $.Site.Data.categories $slug | default dict }}
+        <li><a class="pd-tile pd-tile-cat" href="{{ printf "/products/category/%s" $slug | relURL }}">
+          <span class="pd-cat-img">{{ with $cd.image }}<img src="{{ partial "img-url.html" . }}" alt="" width="96" height="96" loading="lazy" decoding="async" onerror="this.remove()">{{ end }}</span>
+          <h4>{{ $nm }}</h4><p>{{ $cd.blurb }}</p>
+          <span class="pd-tile-go">Browse →</span>
+        </a></li>
+        {{- end }}
+      </ul>
+      <button type="button" class="pd-arrow next" data-next aria-label="Next">›</button>
+    </div>
+  </section>
+
+  {{- /* 7. browse more */}}
+  <section class="pd-sec" id="ix-more">
+    <header class="pd-sec-h"><h3>Browse more</h3></header>
+    <ul class="pd-pills">
+      {{- with $brandURL }}<li><a href="{{ . }}">All {{ $p.brand }} products</a></li>{{ end }}
+      {{- with $p.sub }}<li><a href="{{ printf "%s/%s" $catURL . | relURL }}">All {{ $subTitle }}</a></li>{{ end }}
+      {{- with $rel.n }}<li><a href="{{ printf "/search?q=%s" . | relURL }}">{{ . }} in every brand</a></li>{{ end }}
+      {{- with $rel.sr }}<li><a href="{{ printf "/search?q=%s %s" ($p.brand | urlquery) . | relURL }}">{{ $p.brand }} {{ . }}xx series</a></li>{{ end }}
+      <li><a href="{{ $catURL | relURL }}">All {{ $catName }}</a></li>
+    </ul>
+  </section>
+  </div>
 </section>
+</section>
+
+{{- /* sticky bottom bar (shown once the buy row has scrolled out) */}}
+<div class="pd-bar" data-bar aria-hidden="true">
+  <div class="container pd-bar-in">
+    <div class="pd-bar-name"><b>{{ $name }}</b>{{ with $dims }}<small>{{ . }}</small>{{ end }}</div>
+    {{- if gt $price 0.0 }}<span class="price pd-bar-price" data-inr="{{ $p.price }}">₹{{ $priceTxt }}</span>{{ end }}
+    <a class="btn btn-accent" href="{{ $quote }}" data-quote="{{ $quote }}" rel="nofollow" tabindex="-1">Get a Quote</a>
+  </div>
+</div>
 {{ partial "cta.html" . }}
 {{ end }}

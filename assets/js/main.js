@@ -221,3 +221,102 @@ try { if (localStorage.getItem('vw-editor')) document.querySelectorAll('[data-ed
   const io = new IntersectionObserver((list) => list.forEach((en) => { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); } }), { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
   els.forEach((e) => io.observe(e));
 })();
+
+// ---------- Product page ----------
+// Copy part number
+document.querySelectorAll('[data-copy]').forEach((b) => b.addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(b.dataset.copy); } catch (e) {
+    const t = document.createElement('textarea'); t.value = b.dataset.copy; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); } catch (e2) {} t.remove();
+  }
+  const s = b.querySelector('span'), old = s.textContent; s.textContent = 'Copied'; b.classList.add('is-done');
+  setTimeout(() => { s.textContent = old; b.classList.remove('is-done'); }, 1500);
+}));
+
+// Gallery thumbnails (illustration / category photo)
+document.querySelectorAll('[data-thumb]').forEach((t) => t.addEventListener('click', () => {
+  const g = t.closest('.pd-gallery');
+  g.querySelectorAll('[data-pane]').forEach((p) => (p.hidden = p.dataset.pane !== t.dataset.thumb));
+  g.querySelectorAll('[data-thumb]').forEach((x) => x.classList.toggle('is-on', x === t));
+}));
+
+// Quantity stepper → &qty= on every quote link (+ WhatsApp text)
+(function () {
+  const box = document.querySelector('[data-qty]');
+  if (!box) return;
+  const input = box.querySelector('[data-qty-input]');
+  const get = () => Math.min(999999, Math.max(1, parseInt(input.value, 10) || 1));
+  const apply = () => {
+    const q = get(); input.value = q;
+    document.querySelectorAll('[data-quote]').forEach((a) => (a.href = a.dataset.quote + '&qty=' + q));
+    document.querySelectorAll('[data-wa]').forEach((a) => (a.href = a.href.split('?')[0] + '?text=' + encodeURIComponent(a.dataset.wa.replace('{qty}', q))));
+  };
+  box.querySelector('[data-qty-dec]').addEventListener('click', () => { input.value = get() - 1; apply(); });
+  box.querySelector('[data-qty-inc]').addEventListener('click', () => { input.value = get() + 1; apply(); });
+  input.addEventListener('change', apply);
+  input.addEventListener('input', () => { input.value = input.value.replace(/\D/g, ''); });
+  apply();
+})();
+
+// "+N more sizes"
+document.querySelectorAll('[data-more-toggle]').forEach((b) => b.addEventListener('click', () => {
+  const more = document.getElementById(b.getAttribute('aria-controls'));
+  const open = more.hidden; more.hidden = !open; b.setAttribute('aria-expanded', String(open));
+  b.textContent = open ? 'Show fewer' : b.dataset.label;
+}));
+document.querySelectorAll('[data-more-toggle]').forEach((b) => (b.dataset.label = b.textContent));
+
+// Sticky bottom bar (once the buy row has scrolled out of view) + tab bar scroll-spy
+(function () {
+  const bar = document.querySelector('[data-bar]'), buy = document.querySelector('[data-buyrow]');
+  if (bar && buy) {
+    let on = null, raf;
+    const check = () => {
+      const show = buy.getBoundingClientRect().bottom < 0;   // buy row has scrolled up out of view
+      if (show === on) return; on = show;
+      bar.classList.toggle('is-on', show); bar.setAttribute('aria-hidden', String(!show));
+      bar.querySelectorAll('a').forEach((a) => (a.tabIndex = show ? 0 : -1));
+    };
+    addEventListener('scroll', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(check); }, { passive: true });
+    addEventListener('resize', check); check();
+  }
+  const tabs = document.querySelector('[data-tabs]');
+  if (tabs) {
+    // active tab = the last section whose top has passed just under the sticky header + tab bar
+    const links = [...tabs.querySelectorAll('a')];
+    const secs = links.map((a) => [a, document.querySelector(a.getAttribute('href'))]).filter((x) => x[1]);
+    let raf;
+    const spy = () => {
+      const line = tabs.getBoundingClientRect().bottom + 24;
+      let cur = secs[0];
+      secs.forEach((x) => { if (x[1].getBoundingClientRect().top <= line) cur = x; });
+      links.forEach((a) => a.classList.toggle('is-on', a === cur[0]));
+    };
+    addEventListener('scroll', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(spy); }, { passive: true });
+    addEventListener('resize', spy); spy();
+  }
+})();
+
+// Carousels: [data-carousel] > [data-track] (scroll-snap), [data-prev] [data-next]; "Page X of Y" in the section header [data-cpage]
+document.querySelectorAll('[data-carousel]').forEach((car) => {
+  const track = car.querySelector('[data-track]'), prev = car.querySelector('[data-prev]'), next = car.querySelector('[data-next]');
+  const label = car.closest('section')?.querySelector('[data-cpage]');
+  const geom = () => {
+    const items = track.children, n = items.length;
+    const step = items.length > 1 ? items[1].offsetLeft - items[0].offsetLeft : track.clientWidth;
+    const per = Math.max(1, Math.round((track.clientWidth + 1) / (step || 1)));
+    return { n, per, pages: Math.max(1, Math.ceil(n / per)), step };
+  };
+  const update = () => {
+    const g = geom(), max = track.scrollWidth - track.clientWidth - 1;
+    car.classList.toggle('no-nav', g.pages < 2);
+    prev.disabled = track.scrollLeft <= 1; next.disabled = track.scrollLeft >= max;
+    if (label) {
+      const page = track.scrollLeft >= max ? g.pages : Math.min(g.pages, Math.round(track.scrollLeft / (g.step * g.per)) + 1);
+      label.textContent = g.pages > 1 ? `Page ${page} of ${g.pages}` : '';
+    }
+  };
+  const go = (dir) => { const g = geom(); track.scrollBy({ left: dir * g.step * g.per, behavior: 'smooth' }); };
+  prev.addEventListener('click', () => go(-1)); next.addEventListener('click', () => go(1));
+  let raf; track.addEventListener('scroll', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(update); }, { passive: true });
+  addEventListener('resize', update); update();
+});

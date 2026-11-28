@@ -1,0 +1,3 @@
+{{- $s := slice -}}
+{{- with resources.Get "related/_split.json" }}{{ $s = . | transform.Unmarshal }}{{ end -}}
+{{- return $s -}}

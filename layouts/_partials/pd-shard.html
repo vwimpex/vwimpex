@@ -1,0 +1,4 @@
+{{- /* One related-data shard (assets/related/<key>.json, made by scripts/build-related.mjs): {slug: record}. Cached per key. */ -}}
+{{- $out := dict -}}
+{{- with resources.Get (printf "related/%s.json" .) }}{{ $out = . | transform.Unmarshal }}{{ end -}}
+{{- return $out -}}

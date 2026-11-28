@@ -1,0 +1,5 @@
+{{- /* "15.8 mm" / "0.5 inch" → dict n (float) s (number as written) u (mm|in); empty dict if no number */ -}}
+{{- $m := findRESubmatch `^\s*([0-9]*\.?[0-9]+)\s*([a-zA-Z]*)` (string (. | default "")) -}}
+{{- $o := dict -}}
+{{- if $m }}{{ $x := index $m 0 }}{{ $o = dict "n" (float (index $x 1)) "s" (index $x 1) "u" (cond (hasPrefix (lower (index $x 2)) "in") "in" "mm") }}{{ end -}}
+{{- return $o -}}

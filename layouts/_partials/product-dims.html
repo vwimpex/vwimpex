@@ -5,5 +5,5 @@
   {{- if $m }}{{ $vals = $vals | append (index (index $m 0) 1) }}{{ if not $unit }}{{ $unit = index (index $m 0) 2 }}{{ end }}{{ else }}{{ $vals = $vals | append . }}{{ end -}}
 {{ end }}{{ end -}}
 {{- $out := "" -}}
-{{- with $vals }}{{ $out = printf "%s %s" (delimit . " × ") (lower ($unit | default "mm")) }}{{ end -}}
+{{- with $vals }}{{ $out = printf "%s %s" (delimit . " × ") (cond (eq (lower $unit) "inch") "in" (lower ($unit | default "mm"))) }}{{ end -}}
 {{- return $out -}}

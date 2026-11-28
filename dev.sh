@@ -24,6 +24,8 @@ sys.stderr.write(f"'{arg}' is not a product slug or category in data/products/\n
 PY
 )"
 fi
+# related-products data for the product pages (scripts/build-related.mjs → assets/related, ~1.5 min; re-run when data/products changes)
+[[ -f assets/related/_split.json && -z "$(find data/products -name "*.json" -newer assets/related/_split.json | head -1)" ]] || node --max-old-space-size=4096 scripts/build-related.mjs
 # product data for products not built locally (shown by the 404 page)
 [[ -d static/pdata && -z "$(find data/products -name "*.json" -newer static/pdata | head -1)" ]] || python3 scripts/build_pdata.py .
 PORT="${PORT:-1313}"

@@ -10,3 +10,7 @@ public/
 resources/
 hugo_stats.json
 static/pdata/
+assets/related/
+public-sample/
+public.build/
+public.old/

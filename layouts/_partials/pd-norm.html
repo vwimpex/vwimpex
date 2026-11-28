@@ -1,0 +1,30 @@
+{{- /* Display-only clean-up of raw catalogue values (source data is not changed). dict "f" field "v" value → string ("" = don't show) */ -}}
+{{- $f := .f -}}
+{{- $v := trim (string (.v | default "")) " " -}}
+{{- $l := lower $v -}}
+{{- $l = replaceRE `polymide` "polyamide" $l -}}{{ $l = replaceRE `cl[yi]+nd[a-z]*` "cylindrical" $l -}}{{ $l = replaceRE `stanrdard|standar\b` "standard" $l -}}
+{{- $out := "" -}}
+{{- if $l }}
+{{- if eq $f "bore" }}
+  {{- if findRE `^(c\s*-\s*)?cylindrical|^straight|^standard` $l }}{{ $out = "Cylindrical (straight)" }}
+  {{- else if findRE `^taper` $l }}{{ $out = "Tapered 1:12" }}
+  {{- else if in (slice "yes" "no" "1" "0") $l }}{{ $out = "" }}
+  {{- else }}{{ $out = title $l }}{{ end }}
+{{- else if eq $f "seal" }}
+  {{- if in (slice "no" "no seal" "none" "open") $l }}{{ $out = "Open, no seals" }}
+  {{- else if eq $l "yes" }}{{ $out = "Sealed" }}
+  {{- else if in (slice "1" "0") $l }}{{ $out = "" }}
+  {{- else }}{{ $out = title $l }}{{ end }}
+{{- else if eq $f "cage" }}
+  {{- if in (slice "no" "no cage" "none") $l }}{{ $out = "No cage" }}
+  {{- else if eq $l "yes" }}{{ $out = "Cage fitted" }}
+  {{- else if in (slice "1" "0") $l }}{{ $out = "" }}
+  {{- else }}{{ $out = title $l }}{{ end }}
+{{- else if eq $f "lub" }}
+  {{- if in (slice "no" "none") $l }}{{ $out = "Not pre-lubricated" }}
+  {{- else if eq $l "yes" }}{{ $out = "Pre-lubricated" }}
+  {{- else if in (slice "1" "0") $l }}{{ $out = "" }}
+  {{- else }}{{ $out = $l | humanize }}{{ end }}
+{{- else }}{{ $out = $v | replaceRE `(?i)polymide` "Polyamide" }}{{ end }}
+{{- end }}
+{{- return $out -}}

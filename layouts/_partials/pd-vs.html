@@ -1,0 +1,3 @@
+{{- /* one selector button: dict cur href b small cls */ -}}
+{{- if .cur }}<span class="vs-btn is-cur{{ with .cls }} {{ . }}{{ end }}" aria-current="true"><b>{{ .b }}</b>{{ with .small }}<small>{{ . }}</small>{{ end }}</span>
+{{- else }}<a class="vs-btn{{ with .cls }} {{ . }}{{ end }}" href="{{ .href }}"><b>{{ .b }}</b>{{ with .small }}<small>{{ . }}</small>{{ end }}</a>{{ end -}}

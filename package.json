@@ -1,0 +1,10 @@
+{
+  "name": "vwimpex",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "related": "node --max-old-space-size=4096 scripts/build-related.mjs",
+    "dev": "npm run related && ./dev.sh",
+    "build": "npm run related && ./build.sh"
+  }
+}
