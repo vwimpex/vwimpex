@@ -136,6 +136,7 @@ CI mein: same script, `SSH_TARGET` + deploy key secret. Build runner pe ≥ 12 G
 ## 5. Launch-day checklist
 
 **Ek din pehle (staging):**
+- [ ] **`templateUpdated` set karo (full build se PEHLE):** `data/catalog/meta.json` mein `"templateUpdated"` = **planned launch date** (`YYYY-MM-DD`; build ki date nahi). Sitemaps build mein bante hain, isliye build ke baad badla to sirf `python3 scripts/make_sitemaps.py public` dobara. Build ke baad `python3 scripts/check_sitemap_lastmod.py public`: lastmod aaj se aage nahi ho sakta, isliye launch date future mein ho to ye warning dega – launch din tak expected hai, par launch ke baad ek baar phir chalao, koi warning nahi chahiye. Rules: `docs/sitemap-lastmod.md`.
 - [ ] Poora `./build.sh` chala, `public/` mein ≥ 230k HTML (**abhi adhoora**: 31,191 sitemap URL ki file nahi bani; disk free karke dobara).
 - [ ] `deploy/deploy.sh` staging pe, `X-Robots-Tag: noindex` + `auth_basic` on.
 - [ ] `nginx -t` OK. Redirect tests:

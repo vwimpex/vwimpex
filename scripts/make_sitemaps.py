@@ -12,6 +12,8 @@ Rules: only URLs whose built file exists, whose <link rel=canonical> is the URL 
   product  = data/catalog/lastmod-state.json (hash per record, kept by scripts/build_products.py)
   category / brand page = newest of (its source file's last git commit, newest product in it)
   other page = last git commit of content/<page>.md.   When no real date is known, <lastmod> is left out.
+ Site-wide template date: data/catalog/meta.json "templateUpdated" (YYYY-MM-DD). EVERY URL's lastmod = max(its own date above, templateUpdated).
+  Bump rules: docs/sitemap-lastmod.md
 Utility pages are left out (not search landing pages): getQuote (robots Disallow), signin, signup, search, thank-you, 404."""
 import os, sys, re, json, glob, html, subprocess, collections, datetime, concurrent.futures as cf
 from xml.sax.saxutils import escape
@@ -44,6 +46,8 @@ def file_date(rel):
     d = subprocess.run(['git', '-C', SITE, 'log', '-1', '--format=%cs', '--', rel], capture_output=True, text=True).stdout.strip()
     return d or None
 mx = lambda *ds: max((d for d in ds if d), default=None)
+TEMPLATE = json.load(open(SITE + '/data/catalog/meta.json')).get('templateUpdated')
+if TEMPLATE and not re.fullmatch(r'\d{4}-\d{2}-\d{2}', TEMPLATE): sys.exit(f'meta.json templateUpdated must be YYYY-MM-DD, got {TEMPLATE!r}')
 
 # ---------- products ----------
 state = lastmod_state.load(SITE)
@@ -129,6 +133,7 @@ for name, rows in (('sitemaps/pages.xml', page_rows), ('sitemaps/categories.xml'
 os.makedirs(out + '/sitemaps', exist_ok=True)
 for f in glob.glob(out + '/sitemaps/*.xml') + glob.glob(out + '/sitemap*.xml*'): os.remove(f)
 index = []; report = []; alldates = collections.Counter(); total = 0
+files = [(n, [(u, mx(lm, TEMPLATE)) for u, lm in rows]) for n, rows in files]   # lastmod = max(own date, template date)
 for name, rows in files:
     assert len(rows) <= MAX and len({u for u, _ in rows}) == len(rows), name
     with open(f'{out}/{name}', 'w', encoding='utf-8') as fh:
