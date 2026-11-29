@@ -136,6 +136,25 @@ if (qProduct) {
   if (v && !qProduct.value) qProduct.value = v;
 }
 
+// Lead forms (POST /api/form): keep typed data in sessionStorage so a server-side error (redirect back with ?error=) never loses it
+(function () {
+  const f = document.querySelector('form[data-lead-form]');
+  if (!f) return;
+  const key = 'vw-lead-' + f.name, params = new URLSearchParams(location.search), err = params.get('error');
+  const store = (fn) => { try { return fn(sessionStorage); } catch (e) {} };
+  const els = () => [...f.elements].filter((e) => e.name && e.name !== 'company_website' && e.name !== 'form' && e.type !== 'submit');
+  f.addEventListener('submit', () => store((s) => s.setItem(key, JSON.stringify(Object.fromEntries(els().map((e) => [e.name, e.value]))))));
+  if (!err) { store((s) => s.removeItem(key)); return; }
+  const saved = JSON.parse(store((s) => s.getItem(key)) || '{}');
+  els().forEach((e) => { if (saved[e.name] != null) e.value = saved[e.name]; });
+  const bad = (params.get('fields') || '').split(',').filter(Boolean);
+  bad.forEach((n) => { const e = f.elements[n]; if (e) e.setAttribute('aria-invalid', 'true'); });
+  const box = f.querySelector('[data-form-error]');
+  box.textContent = { invalid: 'Please check the highlighted fields and try again.', rate: 'Too many requests from your connection. Please wait a few minutes and try again.' }[err]
+    || 'Sorry, we could not send your request. Your details are kept below, please try again or email us.';
+  box.hidden = false; box.scrollIntoView({ block: 'center' });
+})();
+
 // Editors: visiting /admin sets this flag, which reveals "Edit in CMS" links on the site
 try { if (localStorage.getItem('vw-editor')) document.querySelectorAll('[data-editor-only]').forEach((a) => (a.hidden = false)); } catch (e) {}
 

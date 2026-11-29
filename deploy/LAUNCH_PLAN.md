@@ -81,7 +81,7 @@ Regenerate: `python3 deploy/convert_redirects.py` (`deploy.sh` ye khud chalata h
 
 | # | Feature | Abhi kaise hai | Static server pe kya hoga | Solution |
 |---|---|---|---|---|
-| 1 | **Quote form** `/getQuote` aur **Contact** | `layouts/quote.html`, `contact.html`: `data-netlify="true"`, `action=/thank-you` (Netlify Forms) | Netlify ke bahar POST `/thank-you` pe jaata hai → static file pe **405**. **Leads gir jaayenge.** Sabse zaroori | Chhota form handler: nginx `location = /api/form` → PHP-FPM (`php` is machine pe hai; server pe pucho) ya 40-line Python/Node service. Honeypot `company_website` (already form mein), server-side validation, email (SMTP) + DB/CSV log, phir `303 → /thank-you`. Template ka `action` `/api/form` karna hoga (code change, 2 file). **E-03** (quote conversion) isi `/thank-you` page pe GA4 event se judta hai |
+| 1 | **Quote form** `/getQuote` aur **Contact** | Netlify Forms tha; ab `action="/api/form"` (`layouts/quote.html`, `contact.html`) | ✅ **Handler likha**: `deploy/form/form.php` (PHP-FPM). Setup: section 3a. Python/Node option bhi neeche documented, implement nahi kiya | nginx `location = /api/form` (`deploy/nginx/vwimpex.conf`), Apache: `deploy/apache/form.conf`. **E-03** (quote conversion) `/thank-you` page pe GA4 event se judta hai |
 | 2 | **Sign in / Sign up** | `layouts/signin.html`, `signup.html` POST karte hain `shopURL`/signin aur `/signup/saveuserinfo`. `shopURL = https://vwimpex.com` (**yehi domain**) | Naya static site purani PHP shop ki jagah leta hai → ye URLs 404/405 | Faisla chahiye (sawal 2): (a) purana CodeIgniter app alag backend pe chalta rahe aur nginx `location ~ ^/(signin\|signup\|account)` ko `proxy_pass` kare, ya (b) login hata do. Static site khud login nahi de sakta |
 | 3 | **Search** `/search` | JS + `static/search/*.json` (28 MB) shards | ✅ **Chalega** – sab client-side. Sirf `/search/` folder aur `search.html` dono hain: `try_files $uri` folder ko match nahi karta, theek | Kuch nahi. JSON `max-age=3600` |
 | 4 | **Product list filters / pagination** | server-rendered `<a href>` + JS (`data/brand/*.json`, 64 MB) | ✅ Chalega | — |
@@ -94,6 +94,46 @@ Regenerate: `python3 deploy/convert_redirects.py` (`deploy.sh` ye khud chalata h
 | 11 | **VW-03/07/09/15, E-04** | Hosting pe karne wale (TASK_STATUS.md "Server/hosting pe karna hai") | — | Is plan se: 404/410 (section 1), one-host redirect (section 1), caching/headers (section 1). Search Console tasks launch checklist mein |
 
 Server-side (nginx ya PHP) se hone wala sab `deploy/` mein rakho, Hugo code mein nahi (tumhare rule ke mutabik).
+
+---
+
+## 3a. Form handler (`POST /api/form`) – setup
+
+`deploy/form/form.php` (PHP >= 7.4, koi extension nahi chahiye). Web root ke **bahar** rehta hai (`deploy.sh` sirf `public/` sync karta hai).
+Flow: honeypot `company_website` bhara ho → chupchap `303 /thank-you`, kuch store nahi · per-IP rate limit (default 5 / 10 min; nginx pe bhi `limit_req`) · validation (required, email, phone, qty integer, max lengths) · **pehle CSV log, phir SMTP email** · `303 /thank-you`. SMTP fail + CSV ok = lead safe, visitor ko success, `error_log` mein wajah. Dono fail = `?error=server` pe wapas.
+Error pe form page par wapas (`/getQuote?error=invalid&fields=email`, `?error=rate`, `?error=server`); typed data `sessionStorage` se wapas bharta hai (`assets/js/main.js`), `?product=` bhi bacha rehta hai. Lead mein product, quantity aur Referer (poora `/getQuote?product=...` URL) jaata hai.
+
+Setup (server pe, ek baar):
+```bash
+sudo apt install php-fpm                       # agar nahi hai
+sudo mkdir -p /var/www/vwimpex/form /var/lib/vwimpex /etc/vwimpex
+sudo cp deploy/form/form.php /var/www/vwimpex/form/form.php     # deploy.sh ke 'current' symlink ke bahar
+sudo cp deploy/form/form.env.example /etc/vwimpex/form.env       # phir edit: MAIL_TO, SMTP_*   (git mein KABHI nahi)
+sudo chown root:www-data /etc/vwimpex/form.env && sudo chmod 640 /etc/vwimpex/form.env
+sudo chown www-data:www-data /var/lib/vwimpex && sudo chmod 750 /var/lib/vwimpex   # leads.csv + rate/ yahin
+# nginx: deploy/nginx/vwimpex.conf mein fastcgi_pass socket ka naam php-fpm se match karo (ls /run/php/), phir
+sudo nginx -t && sudo systemctl reload nginx
+```
+Leads: `/var/lib/vwimpex/leads.csv` (UTF-8, Excel mein import; `=`/`@` se shuru cells ko `'` prefix lagta hai). Backup/rotate karo (logrotate ya cron `cp`).
+Apache: `deploy/apache/form.conf` ko vhost mein include karo (`a2enmod proxy proxy_fcgi headers`).
+
+**Test (staging, asli mailbox pe jaayega – MAIL_TO pehle apna test address rakho):**
+```bash
+H=https://staging.vwimpex.com
+# valid -> 303 /thank-you, mail aaya, leads.csv mein nayi row
+curl -si $H/api/form -H "Referer: $H/getQuote?product=SKF%206205-2RS" -d form=quote --data-urlencode "product_name=SKF 6205-2RS" -d quantity=50 \
+  -d message=test -d first_name=Test -d last_name=Lead -d email=you@example.com -d phone_number=%2B919999999999 \
+  -d address=x -d city=x -d postal_code=1 -d country=India | head -3
+# invalid -> 303 /getQuote?error=invalid&fields=email
+curl -si $H/api/form -d form=contact -d name=T -d email=nope -d phone_number=12345 -d country=India -d message=m | head -3
+# honeypot -> 303 /thank-you, par mail/CSV nahi
+curl -si $H/api/form -d form=contact -d name=Bot -d email=b@x.com -d phone_number=12345 -d country=India -d message=m -d company_website=spam | head -3
+curl -si $H/api/form | head -1                      # GET -> 405
+sudo tail -3 /var/lib/vwimpex/leads.csv; sudo tail /var/log/nginx/error.log   # "vwimpex-form:" lines = SMTP/CSV problems
+```
+Browser mein bhi ek real quote + ek contact submit karo; ek galat SMTP password se error page + data refill dekho.
+
+**Alternative (agar server pe PHP nahi):** wahi contract (POST `/api/form`, same fields `form`, `company_website`, 303 redirects, `?error=` codes, env file, CSV) ek chhoti Python (`http.server` + `smtplib`, 40 lines) ya Node (`http` + `nodemailer`) service se, systemd unit `User=www-data`, `EnvironmentFile=/etc/vwimpex/form.env`, `127.0.0.1:9000` pe sun'ne wali, aur nginx `location = /api/form { proxy_pass http://127.0.0.1:9000; }`. Sirf PHP version implement + test hua hai.
 
 ---
 
@@ -151,7 +191,7 @@ CI mein: same script, `SSH_TARGET` + deploy key secret. Build runner pe ≥ 12 G
   curl -sI http://vwimpex.com/about-us | head -3 # 301 -> https://vwimpex.com/about-us (ek hop)
   curl -sI https://www.vwimpex.com/about-us | head -3 # 301 -> https://vwimpex.com/about-us
   ```
-- [ ] Quote + contact form test: submit → email/DB mein lead aaya, `/thank-you` khula (section 3 #1 ke bina launch mat karo).
+- [ ] Quote + contact form test (section 3a ke curl + browser): mail aaya, `leads.csv` mein row, `/thank-you` khula; `/etc/vwimpex/form.env` mein asli `MAIL_TO` + SMTP (section 3 #1 ke bina launch mat karo).
 
 **Launch din:**
 1. [ ] **robots.txt production wala:** `Allow: /`, `Disallow: /getQuote`, `Sitemap: https://vwimpex.com/sitemap-main.xml`, **`Disallow: /` nahi**. `curl -s https://vwimpex.com/robots.txt`. (`layouts/robots.txt`: `HUGO_NOINDEX` set ho to sirf `Disallow: /` banta hai – production build mein ye env set nahi hona chahiye; `deploy.sh` isse pakadta hai.)
