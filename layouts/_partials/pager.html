@@ -1,12 +1,15 @@
-{{- /* Crawlable pagination: plain <a href> links. Input: dict "base" (URL without /page/N) "cur" "pages".
-       Shows first, last, current ±2 and (for long lists) every 10th page so deep pages stay few clicks away. */ -}}
+{{- /* Crawlable pagination: plain <a href> links. Input: dict "base" (URL without /page/N) "cur" "pages" $n.
+       Main row: lists of 10 pages or fewer show EVERY page number; longer lists show first, last, current ±2 and every 5th page; Prev/Next.
+       "Jump to page" row (lists over 20 pages): every 10th page.
+       Page 1 of a list over 10 pages also has "All pages (1–N)": a closed <details> with a plain link to EVERY page, in the server HTML,
+       so every page of the list is one click from page 1 (click depth, docs/hub-pages.md). */ -}}
 {{- $base := .base }}{{ $cur := .cur }}{{ $n := .pages }}
 {{- if gt $n 1 }}
 <nav class="pager pager-links" aria-label="Pagination">
   {{- if gt $cur 1 }}<a href="{{ cond (eq $cur 2) $base (printf "%s/page/%d" $base (sub $cur 1)) | relURL }}" rel="prev">‹ Prev</a>{{ end }}
   {{- $last := 0 }}
   {{- range seq 1 $n }}
-    {{- if or (eq . 1) (eq . $n) (le (math.Abs (sub . $cur)) 2) (and (gt $n 20) (eq (mod . 10) 0)) }}
+    {{- if or (le $n 10) (eq . 1) (eq . $n) (le (math.Abs (sub . $cur)) 2) (eq (mod . 5) 0) }}
       {{- if gt (sub . $last) 1 }}<span>…</span>{{ end }}
       {{- if eq . $cur }}<a class="is-active" aria-current="page" href="{{ cond (eq . 1) $base (printf "%s/page/%d" $base .) | relURL }}">{{ . }}</a>
       {{- else }}<a href="{{ cond (eq . 1) $base (printf "%s/page/%d" $base .) | relURL }}">{{ . }}</a>{{ end }}
@@ -15,4 +18,18 @@
   {{- end }}
   {{- if lt $cur $n }}<a href="{{ printf "%s/page/%d" $base (add $cur 1) | relURL }}" rel="next">Next ›</a>{{ end }}
 </nav>
+{{- if and (eq $cur 1) (gt $n 10) }}
+<details class="pager-all">
+  <summary>All pages (1–{{ $n }})</summary>
+  <nav aria-label="All pages">
+    {{- range seq 1 $n }}<a href="{{ cond (eq . 1) $base (printf "%s/page/%d" $base .) | relURL }}"{{ if eq . 1 }} aria-current="page"{{ end }}>{{ . }}</a>{{ end }}
+  </nav>
+</details>
+{{- end }}
+{{- if gt $n 20 }}
+<nav class="pager pager-jump" aria-label="Jump to page">
+  <span>Jump to page</span>
+  {{- range seq 10 10 $n }}<a href="{{ printf "%s/page/%d" $base . | relURL }}"{{ if eq . $cur }} aria-current="page"{{ end }}>{{ . }}</a>{{ end }}
+</nav>
+{{- end }}
 {{- end }}

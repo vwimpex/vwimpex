@@ -41,6 +41,16 @@
       </div>
     </aside>
   </div>
+  {{- with index site.Data.catalog.hubs.byBrand .Params.slug }}{{ if le $pg 1 }}
+  <div class="container">
+    <h2 class="block-title">Shop {{ $.Title }} by sub-category</h2>
+    <div class="sub-grid">
+      {{- range . }}{{ $h := index site.Data.catalog.hubs.hubs . }}
+      <a class="sub-card" href="{{ printf "/products/category/%s" . | relURL }}"><span>{{ $h.subTitle }} <span class="muted">({{ lang.FormatNumber 0 $h.n }})</span></span> {{ partial "icon.html" (dict "name" "arrow" "size" 16) }}</a>
+      {{- end }}
+    </div>
+  </div>
+  {{- end }}{{ end }}
   {{- if $count }}
   <div class="container" id="products">
     <div class="product-browser" data-product-browser data-src="{{ printf "/data/brand/%s.json" .Params.slug | relURL }}" data-quote="{{ "/getQuote" | relURL }}" data-placeholder="{{ "/images/product-placeholder.svg" | relURL }}">

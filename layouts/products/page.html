@@ -86,6 +86,15 @@
       {{- end }}
 
       {{- else if $items }}
+      {{- /* hubs (docs/hub-pages.md): sub-category x brand pages, so long lists stay within 50 pages */}}
+      {{- with index site.Data.catalog.hubs.bySub (printf "%s/%s" .Params.catSlug .Params.subSlug) }}{{ if le $pg 1 }}
+      <h2 class="block-title">Shop {{ $.Title }} by brand</h2>
+      <div class="sub-grid">
+        {{- range . }}{{ $h := index site.Data.catalog.hubs.hubs . }}
+        <a class="sub-card" href="{{ printf "/products/category/%s" . | relURL }}"><span>{{ $h.bname }} <span class="muted">({{ lang.FormatNumber 0 $h.n }})</span></span> {{ partial "icon.html" (dict "name" "arrow" "size" 16) }}</a>
+        {{- end }}
+      </div>
+      {{- end }}{{ end }}
       {{- /* Server-rendered page of the list ($per products, real <a href> pagination). JS (assets/js/product-list.js) only takes over for search / filters. */}}
       {{- $jsonURL := partialCached "sub-list-json.html" (dict "cat" .Params.catSlug "sub" .Params.subSlug) .Params.catSlug .Params.subSlug }}
       <div class="product-browser" data-product-list data-src="{{ $jsonURL }}" data-quote="{{ "/getQuote" | relURL }}" data-placeholder="{{ "/images/product-placeholder.svg" | relURL }}" data-sub="{{ .Title }}">

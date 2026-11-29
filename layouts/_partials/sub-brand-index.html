@@ -1,0 +1,7 @@
+{{- /* Listed products of one sub-category grouped by normalized brand name: .Get "<normalized brand>" -> slice.
+       Same product set and order as the sub-category list (products-in.html). Usage: partialCached "sub-brand-index.html" (dict "cat" x "sub" y) x y */ -}}
+{{- $m := newScratch -}}
+{{- range partialCached "products-in.html" (dict "cat" .cat "sub" .sub) .cat .sub -}}
+  {{- $m.Add (replaceRE `[^a-z0-9]` "" (lower .brand)) (slice .) -}}
+{{- end -}}
+{{- return $m -}}

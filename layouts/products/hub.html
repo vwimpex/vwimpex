@@ -1,0 +1,84 @@
+{{ define "main" }}
+{{- /* Hub page: sub-category x brand (or x size / series). Data + rules: scripts/build_hubs.py, docs/hub-pages.md */}}
+{{- $all := site.Data.catalog.hubs }}
+{{- $id := .Params.hubId }}{{ $h := index $all.hubs $id }}
+{{- $items := partialCached "hub-items.html" $id $id }}
+{{- $count := len $items }}
+{{- $per := site.Params.listPerPage | default 100 }}
+{{- $pages := 1 }}{{ if not $h.split }}{{ $pages = math.Ceil (div (float $count) $per) | int }}{{ end }}
+{{- $pg := .Params.pagenum | default 1 }}
+{{- $catURL := printf "/products/category/%s" $h.cat }}
+{{- $subURL := printf "%s/%s" $catURL $h.sub }}
+{{- $pairID := $h.parent | default $id }}{{ $pair := index $all.hubs $pairID }}
+{{- $pairURL := printf "/products/category/%s" $pairID }}
+{{- $hubURL := printf "/products/category/%s" $id }}
+<section class="page-hero page-hero-cat">
+  <div class="container cat-hero">
+    <div>
+      <nav class="breadcrumb" aria-label="Breadcrumb">
+        <a href="{{ "/" | relURL }}">Home</a> <span>/</span>
+        <a href="{{ $catURL | relURL }}">{{ $h.catName }}</a> <span>/</span>
+        <a href="{{ $subURL | relURL }}">{{ $h.subTitle }}</a> <span>/</span>
+        {{- if or $h.parent (gt $pg 1) }} <a href="{{ $pairURL | relURL }}">{{ $h.bname }}</a> <span>/</span>
+          {{- if $h.parent }}{{ if gt $pg 1 }} <a href="{{ $hubURL | relURL }}">{{ $h.size }}</a> <span>/</span> <span aria-current="page">Page {{ $pg }}</span>{{ else }} <span aria-current="page">{{ $h.size }}</span>{{ end }}
+          {{- else }} <span aria-current="page">Page {{ $pg }}</span>{{ end }}
+        {{- else }} <span aria-current="page">{{ $h.bname }}</span>{{ end }}
+      </nav>
+      <p class="eyebrow">{{ $h.catName }}</p>
+      <h1>{{ .Title }}</h1>
+      {{ if le $pg 1 }}<p class="lead">{{ .Params.summary }}</p>{{ end }}
+      <div class="cat-meta">
+        <span class="badge">{{ lang.FormatNumber 0 $count }} products</span>
+        {{ if gt $pages 1 }}<span class="badge badge-soft">{{ $pages }} pages</span>{{ end }}
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section section-tight">
+  <div class="container cat-layout">
+    <aside class="cat-sidebar">
+      <div class="card">
+        <h2 class="sidebar-title">{{ $h.bname }}</h2>
+        <ul class="sidebar-links">
+          <li><a href="{{ $subURL | relURL }}">All {{ $h.subTitle }}</a></li>
+          <li><a href="{{ printf "/brand/%s" $h.brand | relURL }}">All {{ $h.bname }} products</a></li>
+          {{- if $h.parent }}<li><a href="{{ $pairURL | relURL }}">{{ $h.bname }} {{ $h.subTitle }}: all sizes</a></li>{{ end }}
+        </ul>
+      </div>
+      {{- with index $all.bySub (printf "%s/%s" $h.cat $h.sub) }}
+      <div class="card">
+        <h2 class="sidebar-title">{{ $h.subTitle }} by brand</h2>
+        <ul class="sidebar-links">
+          {{- range first 12 . }}{{ $o := index $all.hubs . }}<li><a href="{{ printf "/products/category/%s" . | relURL }}"{{ if eq . $pairID }} class="is-active" aria-current="page"{{ end }}>{{ $o.bname }} <span class="muted">({{ lang.FormatNumber 0 $o.n }})</span></a></li>{{ end }}
+        </ul>
+      </div>
+      {{- end }}
+      <div class="card sidebar-cta">
+        <h3>Need a different size?</h3>
+        <p class="muted">Send the part number or dimensions and we'll source it.</p>
+        <a class="btn btn-primary btn-sm" href="{{ "/getQuote" | relURL }}">Request a quote</a>
+      </div>
+    </aside>
+
+    <div class="cat-main">
+      {{- if and $h.split (le $pg 1) }}
+      <h2 class="block-title">Shop {{ $h.bname }} {{ $h.subTitle }} by {{ cond (hasPrefix (index $h.children 0) (printf "%s/series" $id)) "series" "bore size" }}</h2>
+      <div class="sub-grid">
+        {{- range $h.children }}{{ $c := index $all.hubs . }}
+        <a class="sub-card" href="{{ printf "/products/category/%s" . | relURL }}"><span>{{ $c.size }} <span class="muted">({{ lang.FormatNumber 0 $c.n }})</span></span> {{ partial "icon.html" (dict "name" "arrow" "size" 16) }}</a>
+        {{- end }}
+      </div>
+      {{- end }}
+      {{- if $items }}
+      <div class="list-head"><h2 class="block-title">{{ if $h.split }}First products{{ else }}All {{ .Title }}{{ end }} <span class="muted">({{ lang.FormatNumber 0 $count }})</span></h2></div>
+      <div class="pcard-list">
+        {{- range first $per (after (mul (sub $pg 1) $per) $items) }}{{ partial "product-card.html" . }}{{ end }}
+      </div>
+      {{- if not $h.split }}{{ partial "pager.html" (dict "base" $hubURL "cur" $pg "pages" $pages) }}{{ end }}
+      {{- end }}
+    </div>
+  </div>
+</section>
+{{ partial "cta.html" . }}
+{{ end }}

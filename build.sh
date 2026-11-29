@@ -9,6 +9,8 @@ OUT=public.build
 HUGO="hugo --minify --gc -d $OUT"
 # related-products data for the product pages (assets/related; not in git; includes CMS products)
 node --max-old-space-size=4096 scripts/build-related.mjs
+# hub pages for lists deeper than 50 pages (data/catalog/hubs.json, docs/hub-pages.md)
+python3 scripts/build_hubs.py
 rm -rf "$OUT"
 START="$(mktemp)"
 HUGO_PRODUCTS=none $HUGO

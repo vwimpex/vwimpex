@@ -4,7 +4,7 @@
 
     lastmod = max(own date, templateUpdated)
 
-- own date: products from `data/catalog/lastmod-state.json` (hash of the data record, `scripts/lastmod_state.py`); category/brand/pages from the source file's last git commit and the newest product in them.
+- own date: hub pages (`data/catalog/hubs.json`, `sitemaps/hubs.xml`) = newest listed product in the hub, or the sub-category yaml's last git commit if later; products from `data/catalog/lastmod-state.json` (hash of the data record, `scripts/lastmod_state.py`); category/brand/pages from the source file's last git commit and the newest product in them.
 - `templateUpdated`: site-wide date in `data/catalog/meta.json` (`"templateUpdated": "YYYY-MM-DD"`). The record hash does not cover the page template, so this date carries template/layout changes.
 
 ## Launch

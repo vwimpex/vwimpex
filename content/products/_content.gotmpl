@@ -48,3 +48,18 @@
     {{- end }}{{ end }}
   {{- end }}
 {{- end }}
+
+{{- /* Hub pages (sub-category x brand, x size): data/catalog/hubs.json made by scripts/build_hubs.py, rules in docs/hub-pages.md.
+       /products/category/<cat>/<sub>/brand/<brand>[/<size>] + /page/<n>; rendered by layouts/products/hub.html */ -}}
+{{- range $id, $h := site.Data.catalog.hubs.hubs }}
+  {{- $np := $h.pages }}{{ if and $cap (gt $np $cap) }}{{ $np = $cap }}{{ end }}
+  {{- range seq 1 (math.Max 1 $np) }}
+    {{- $.AddPage (dict
+        "kind" "page"
+        "layout" "hub"
+        "path" (cond (eq . 1) (printf "category/%s" $id) (printf "category/%s/page/%d" $id .))
+        "title" $h.title
+        "params" (dict "level" "hub" "hubId" $id "catSlug" $h.cat "catName" $h.catName "summary" $h.summary "pagenum" .)
+    ) }}
+  {{- end }}
+{{- end }}

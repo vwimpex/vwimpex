@@ -39,6 +39,20 @@
   {{- $title = cond (eq $p.level "subcategory") (printf "%s – %s | %s" .Title $p.catName site.Title) (printf "%s | %s" .Title site.Title) -}}
   {{- $desc = $p.summary | default (printf "%s from 277+ brands at VW Impex. Get a quote for any part number." .Title) -}}
   {{- with $p.image }}{{ $img = partial "img-url.html" . }}{{ end -}}
+  {{- /* hub pages (docs/hub-pages.md): title "<brand> <sub-category>[, size]", own description, BreadcrumbList */ -}}
+  {{- if eq $p.level "hub" -}}
+    {{- $h := index site.Data.catalog.hubs.hubs $p.hubId -}}
+    {{- $title = printf "%s – %s | %s" .Title $p.catName site.Title -}}
+    {{- $desc = $p.summary -}}
+    {{- $catU := printf "%s/products/category/%s" $base $h.cat -}}
+    {{- $crumbs := slice (dict "@type" "ListItem" "position" 1 "name" "Home" "item" (printf "%s/" $base)) (dict "@type" "ListItem" "position" 2 "name" $h.catName "item" (partial "clean-url.html" $catU)) (dict "@type" "ListItem" "position" 3 "name" $h.subTitle "item" (partial "clean-url.html" (printf "%s/%s" $catU $h.sub))) -}}
+    {{- if $h.parent }}
+      {{- $crumbs = $crumbs | append (dict "@type" "ListItem" "position" 4 "name" $h.bname "item" (partial "clean-url.html" (printf "%s/%s/brand/%s" $catU $h.sub $h.brand))) (dict "@type" "ListItem" "position" 5 "name" $h.size "item" (partial "clean-url.html" (printf "%s/%s" $base (printf "products/category/%s" $p.hubId)))) -}}
+    {{- else }}
+      {{- $crumbs = $crumbs | append (dict "@type" "ListItem" "position" 4 "name" $h.bname "item" (partial "clean-url.html" (printf "%s/%s" $base (printf "products/category/%s" $p.hubId)))) -}}
+    {{- end }}
+    {{- $ld = $ld | append (dict "@context" "https://schema.org" "@type" "BreadcrumbList" "itemListElement" $crumbs) -}}
+  {{- end -}}
 {{- else if eq .Section "brand" -}}
   {{- $desc = $p.description | default (printf "Genuine %s products from VW Impex, delivered worldwide. Get a quote for any %s part number." .Title .Title) -}}
   {{- with $p.logo }}{{ $img = partial "img-url.html" . }}{{ end -}}

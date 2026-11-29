@@ -6,11 +6,13 @@ Writes into <built_dir>:
   sitemaps/products-<category>-<n>.xml     products, grouped by category, max 10,000 URLs per file
   sitemaps/categories.xml                  /products/category/<cat> and /<cat>/<sub>
   sitemaps/brands.xml                      /brands and /brand/<slug>
+  sitemaps/hubs.xml                        listing hubs (data/catalog/hubs.json): /products/category/<cat>/<sub>/brand/<brand>[/<size>]
   sitemaps/pages.xml                       home + info pages
 Rules: only URLs whose built file exists, whose <link rel=canonical> is the URL itself and that carry no noindex.
  No changefreq / priority. <lastmod> is a real change date (never the build date):
   product  = data/catalog/lastmod-state.json (hash per record, kept by scripts/build_products.py)
   category / brand page = newest of (its source file's last git commit, newest product in it)
+  hub page = newest of (its sub-category yaml's last git commit, newest listed product in the hub)
   other page = last git commit of content/<page>.md.   When no real date is known, <lastmod> is left out.
  Site-wide template date: data/catalog/meta.json "templateUpdated" (YYYY-MM-DD). EVERY URL's lastmod = max(its own date above, templateUpdated).
   Bump rules: docs/sitemap-lastmod.md
@@ -78,6 +80,18 @@ with cf.ThreadPoolExecutor(16) as ex:
 newest_brand = {}
 for b, lm in newest_brand_src: newest_brand[b] = mx(newest_brand.get(b), lm)
 
+# hubs: newest listed product per hub (from every record in the state file, not only built product pages: a hub lists its products whether or not their pages are built)
+hubs = json.load(open(SITE + '/data/catalog/hubs.json'))['hubs'] if os.path.exists(SITE + '/data/catalog/hubs.json') else {}
+newest_hub = {}
+if hubs:
+    by_pair = {(h['cat'], h['sub'], h['bkey']): hid for hid, h in hubs.items() if 'parent' not in h}
+    by_slug = {sl: hid for hid, h in hubs.items() for sl in h.get('slugs', ())}
+    for cat, p in recs:
+        st = state.get(p['slug'])
+        if p.get('unlisted') or not st: continue
+        for hid in (by_pair.get((cat, p.get('sub'), norm(p.get('brand')))), by_slug.get(p['slug'])):
+            if hid: newest_hub[hid] = mx(newest_hub.get(hid), st[1])
+
 files = []   # (name, [(url, lastmod)])
 for cat in sorted(prod):
     rows = sorted(prod[cat])   # by id: new products are appended, so only the last file of a category changes
@@ -100,7 +114,7 @@ def walk():
         dirs[:] = [d for d in dirs if d not in ('css', 'js', 'images', 'data', 'search', 'admin', 'fonts')]
         for f in fs:
             if f.endswith('.html'): yield os.path.join(root, f)
-cat_rows, brand_rows, page_rows = [], [], []
+cat_rows, brand_rows, page_rows, hub_rows = [], [], [], []
 for path in sorted(walk()):
     rel = os.path.relpath(path, out)
     if re.search(r'(^|/)page/\d+\.html$', rel): continue   # pages 2..N of a listing: self-canonical but not sitemap material
@@ -116,6 +130,10 @@ for path in sorted(walk()):
         cat = parts[2]; sub = parts[3] if len(parts) == 4 else None
         lm = mx(subsrc.get((cat, sub)) if sub else catsrc.get(cat), newest_sub.get((cat, sub)) if sub else newest_cat.get(cat))
         cat_rows.append((u, lm))
+    elif parts[:2] == ['products', 'category'] and len(parts) in (6, 7) and parts[4] == 'brand':
+        hid = '/'.join(parts[2:])
+        if hid not in hubs: stats['skipped: hub page not in hubs.json ' + pth] += 1; continue
+        hub_rows.append((u, mx(subsrc.get((parts[2], parts[3])), newest_hub.get(hid))))
     elif parts[:1] == ['brand'] and len(parts) == 2:
         key, d = brandsrc.get(parts[1], (None, None)); brand_rows.append((u, mx(d, newest_brand.get(key))))
     elif parts == ['brands']:
@@ -126,7 +144,7 @@ for path in sorted(walk()):
     else: stats['skipped: unclassified ' + pth] += 1
 b_new = mx(*[lm for _, lm in brand_rows]); b_new = mx(b_new, file_date('content/brands.md'))
 brand_rows = [(u, b_new if u.endswith('/brands') else lm) for u, lm in brand_rows]
-for name, rows in (('sitemaps/pages.xml', page_rows), ('sitemaps/categories.xml', cat_rows), ('sitemaps/brands.xml', brand_rows)):
+for name, rows in (('sitemaps/pages.xml', page_rows), ('sitemaps/categories.xml', cat_rows), ('sitemaps/hubs.xml', hub_rows), ('sitemaps/brands.xml', brand_rows)):
     if rows: files.append((name, sorted(rows)))
 
 # ---------- write ----------
