@@ -17,7 +17,7 @@
   # forms: Netlify Forms (data-netlify) instead of /api/form (own server)
   HUGO_FORMS = "netlify"
   # 12 smaller categories complete (~46.8k) + first 1,000 of the 4 big ones
-  HUGO_PRODUCTS = "linear-bearings,sealssnap-rings,thrust-bearings,couplings,clutch-and-brakes,parts-for-bearings,tools-for-bearings,power-transmission,clamping-element,gearbox,bearing-accessories,roller-and-inline-skates-accessories,ball-bearings@0-1000,roller-bearings@0-1000,special-bearings@0-1000,housings@0-1000"
+  HUGO_PRODUCTS = "linear-bearings,sealssnap-rings,thrust-bearings,couplings,clutch-and-brakes,parts-for-bearings,tools-for-bearings,power-transmission,clamping-element,gearbox,bearing-accessories,roller-and-inline-skates-accessories,ball-bearings@0-1000,ball-bearings@46863-47424,roller-bearings@0-1000,special-bearings@0-1000,housings@0-1000"
   NODE_OPTIONS = "--max-old-space-size=4096"
 
 [[headers]]
