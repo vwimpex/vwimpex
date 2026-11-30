@@ -3,6 +3,8 @@
 /about-us/   /about-us   301
 /brands/     /brands     301
 /contact-us/ /contact-us 301
+# Old per-product quote URLs (/getQuote/<slug>): one quote form only, old URLs 301 to it. First on purpose, forced (!)
+/getQuote/:slug  /getQuote  301!
 /getQuote/   /getQuote   301
 /signin/     /signin     301
 /signup/     /signup     301
@@ -350,9 +352,6 @@
 /product/thk-roller-bearings-rb9016uuc0-1 /product/thk-roller-bearings-rb9016uuc0 301!
 # END product redirects
 
-# Old per-product quote URLs (/getQuote/<slug>): one quote form only, old URLs 301 to it
-
-/getQuote/*                   /getQuote                          301
 
 /products/category/:cat/:sub/page/:n  /products/category/:cat/:sub/page/:n.html  200
 /brand/:slug/page/:n          /brand/:slug/page/:n.html          200
