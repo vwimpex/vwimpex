@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Sitemaps, generated AFTER the Hugo build from the built folder (so only pages that really exist are listed).
-usage: python3 scripts/make_sitemaps.py <built_dir> [--base https://vwimpex.com]
+usage: python3 scripts/make_sitemaps.py <built_dir> [--base https://vwimpex.com] [--include-noindex]
+  --include-noindex: TEST/preview builds (Netlify, HUGO_NOINDEX=true): list pages although they carry noindex
 Writes into <built_dir>:
   sitemap-main.xml                         sitemap index (this exact URL is submitted in Search Console); each <sitemap> has the max lastmod of its file
   sitemaps/products-<category>-<n>.xml     products, grouped by category, max 10,000 URLs per file
@@ -29,6 +30,7 @@ base = sys.argv[sys.argv.index('--base') + 1] if '--base' in sys.argv else None
 if not base:
     m = re.search(r'^baseURL\s*=\s*"([^"]+)"', open(SITE + '/config/_default/hugo.toml').read(), re.M); base = m.group(1)
 base = base.rstrip('/')
+INCL = '--include-noindex' in sys.argv
 norm = lambda s: re.sub(r'[^a-z0-9]', '', (s or '').lower())
 CANON = re.compile(rb'<link[^>]*?rel=["\']?canonical["\']?[^>]*?href=["\']?([^"\' >]+)|<link[^>]*?href=["\']?([^"\' >]+)["\']?[^>]*?rel=["\']?canonical')
 NOINDEX = re.compile(rb'<meta[^>]*name=["\']?robots["\']?[^>]*noindex', re.I)
@@ -69,7 +71,7 @@ with cf.ThreadPoolExecutor(16) as ex:
         url = f"{base}/product/{p['slug']}"
         if c is None: stats['skipped: no built page'] += 1; continue
         if c != url: stats['skipped: canonical is another URL'] += 1; continue
-        if noidx: stats['skipped: noindex'] += 1; continue
+        if noidx and not INCL: stats['skipped: noindex'] += 1; continue
         st = state.get(p['slug']); lm = st[1] if st else None
         if not lm: stats['product without date in lastmod-state.json (lastmod left out)'] += 1
         prod[cat].append((p.get('id', 0), p['slug'], lm)); 
@@ -120,7 +122,7 @@ for path in sorted(walk()):
     if re.search(r'(^|/)page/\d+\.html$', rel): continue   # pages 2..N of a listing: self-canonical but not sitemap material
     c, noidx = inspect(path)
     if rel[:-5].split('/')[-1] in SKIP and rel.count('/') == 0: continue
-    if noidx or not c: stats['skipped: noindex or no canonical (non-product page)'] += 1; continue
+    if (noidx and not INCL) or not c: stats['skipped: noindex or no canonical (non-product page)'] += 1; continue
     if not c.startswith(base):
         stats['skipped: canonical on another host'] += 1; continue
     u = c; pth = u[len(base):] or '/'
@@ -164,8 +166,8 @@ with open(out + '/sitemap-main.xml', 'w') as fh:
     fh.write('<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n')
     fh.writelines(f'<sitemap><loc>{escape(u)}</loc>' + (f'<lastmod>{m}</lastmod>' if m else '') + '</sitemap>\n' for u, m in index)
     fh.write('</sitemapindex>\n')
-w = max(len(n) for n, _, _ in report)
+w = max((len(n) for n, _, _ in report), default=0)
 print('\nURLs per file:'); [print(f'  {n:<{w}}  {c:>6}  max lastmod {m}') for n, c, m in report]
 print(f'total: {total} URLs in {len(files)} files + sitemap-main.xml')
-print('lastmod distribution:'); [print(f'  {d}  {c:>7}  {100*c/total:5.1f}%') for d, c in sorted(alldates.items())]
+print('lastmod distribution:'); [print(f'  {d}  {c:>7}  {100*c/max(total, 1):5.1f}%') for d, c in sorted(alldates.items())]
 if stats: print('not listed / warnings:'); [print(f'  {c:>7}  {k}') for k, c in sorted(stats.items())]

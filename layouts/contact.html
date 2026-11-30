@@ -14,9 +14,8 @@
       <h2>Drop us a line</h2>
       <p class="muted">Fields marked * are required.</p>
       {{- /* POST /api/form: PHP handler on our own server, see deploy/form/ */}}
-      <form name="contact" method="POST" action="/api/form" class="form" data-lead-form>
+      {{ if eq (getenv "HUGO_FORMS") "netlify" -}}<form name="contact" method="POST" action="{{ "/thank-you" | relURL }}" data-netlify="true" netlify-honeypot="company_website" class="form"><input type="hidden" name="form-name" value="contact">{{- else -}}<form name="contact" method="POST" action="/api/form" class="form" data-lead-form><input type="hidden" name="form" value="contact">{{- end }}
         <p class="form-error" data-form-error role="alert" hidden></p>
-        <input type="hidden" name="form" value="contact">
         <p class="hidden-field"><label>Leave empty <input name="company_website"></label></p>
         <div class="form-row">
           <div class="field"><label for="c-name">Name *</label><input id="c-name" name="name" type="text" autocomplete="name" required></div>

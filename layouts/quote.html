@@ -3,9 +3,8 @@
 <section class="section section-tight">
   <div class="container contact-layout contact-layout-reverse">
     <div class="card form-card">
-      <form name="quote" method="POST" action="/api/form" class="form" data-lead-form>
+      {{ if eq (getenv "HUGO_FORMS") "netlify" -}}<form name="quote" method="POST" action="{{ "/thank-you" | relURL }}" data-netlify="true" netlify-honeypot="company_website" class="form"><input type="hidden" name="form-name" value="quote">{{- else -}}<form name="quote" method="POST" action="/api/form" class="form" data-lead-form><input type="hidden" name="form" value="quote">{{- end }}
         <p class="form-error" data-form-error role="alert" hidden></p>
-        <input type="hidden" name="form" value="quote">
         <p class="hidden-field"><label>Leave empty <input name="company_website"></label></p>
 
         <fieldset>
