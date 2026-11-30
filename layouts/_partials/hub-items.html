@@ -1,13 +1,13 @@
 {{- /* Products of one hub page (data/catalog/hubs.json, built by scripts/build_hubs.py), in sub-category list order.
        pair hub = every listed product of the sub-category with this brand; size hub = the explicit "slugs" list. Usage: partialCached "hub-items.html" $id $id */ -}}
 {{- $h := index site.Data.catalog.hubs.hubs . -}}
+{{- /* one return at the top level (Hugo 0.152 rejects return inside if/with/range) */ -}}
+{{- $out := slice -}}
 {{- if $h.slugs -}}
   {{- $set := newScratch -}}{{ range $h.slugs }}{{ $set.SetInMap "s" . true }}{{ end -}}
-  {{- $out := slice -}}
   {{- range partialCached "products-in.html" (dict "cat" $h.cat "sub" $h.sub) $h.cat $h.sub -}}{{ if index ($set.Get "s") .slug }}{{ $out = $out | append . }}{{ end }}{{ end -}}
-  {{- return $out -}}
 {{- else -}}
   {{- $idx := partialCached "sub-brand-index.html" (dict "cat" $h.cat "sub" $h.sub) $h.cat $h.sub -}}
-  {{- $l := $idx.Get $h.bkey | default slice -}}
-  {{- return $l -}}
+  {{- $out = $idx.Get $h.bkey | default slice -}}
 {{- end -}}
+{{- return $out -}}
