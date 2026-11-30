@@ -11,6 +11,8 @@
 
 [build.environment]
   HUGO_VERSION = "0.152.2"
+  # PYTHON_VERSION makes Netlify pip-install requirements.txt (PyYAML, used by build_hubs.py + make_sitemaps.py)
+  PYTHON_VERSION = "3.11"
   HUGO_NOINDEX = "true"
   # forms: Netlify Forms (data-netlify) instead of /api/form (own server)
   HUGO_FORMS = "netlify"
