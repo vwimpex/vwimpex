@@ -1,12 +1,25 @@
 """Builds data/products/<category>.json from the admin export (+ crawl slugs when available).
-usage: build_products.py export.csv site_dir [crawl_slugs.json] [--only=<cat-slug>]"""
+usage: build_products.py export.csv site_dir [crawl_slugs.json] [--only=<cat-slug>]
+       build_products.py --from-data site_dir      no export: rebuild everything derived (brand lists, search index, lastmod-state) from the
+                                                  current data/products + data/catalog/old-site-extra.json "manual" (adds those records if missing)"""
 import csv, sys, json, re, collections, yaml, os
 exp, site = sys.argv[1], sys.argv[2]
+FROM_DATA = exp == '--from-data'
+def _order(d):   # --from-data: remember the row order of existing generated files (slug -> position), so a rebuild only appends new rows
+    o = {}
+    if FROM_DATA and os.path.isdir(d):
+        for f in os.listdir(d):
+            if f.endswith('.json'): o[f] = {(r.split('\t', 1)[0] if isinstance(r, str) else r[0]): i for i, r in enumerate(json.load(open(os.path.join(d, f))))}
+    return o
+def _keep(order, name, rows):
+    o = order.get(name)
+    return rows if not o else sorted(rows, key=lambda r: o.get(r.split('\t', 1)[0] if isinstance(r, str) else r[0], 1 << 30))
 crawl_path = next((a for a in sys.argv[3:] if not a.startswith('--') and os.path.exists(a)), None)
 only = next((a.split('=',1)[1] for a in sys.argv[3:] if a.startswith('--only=')), None)
 norm = lambda s: re.sub(r'[^a-z0-9]', '', (s or '').lower())
 def sl(s):
-    s = re.sub(r"[./'\"()+,®*]", '', s.lower()); return re.sub(r'[^a-z0-9]+', '-', s).strip('-')
+    s = re.sub(r"[./'\"()+,®*#]", '', s.lower());   # '#' too, like the old site (205S-HYB#1 -> 205s-hyb1)
+    return re.sub(r'[^a-z0-9]+', '-', s).strip('-')
 import glob as _g
 cats = sorted((yaml.safe_load(open(f)) for f in _g.glob(site + '/data/categories/*.yaml')), key=lambda c: c.get('weight', 0))
 crawl = json.load(open(site + '/data/catalog/categories.json'))
@@ -38,7 +51,10 @@ clean = lambda v: '' if (v or '').strip().lower() in NA else re.sub(r'(&nbsp;|\u
 num = lambda v: v if v not in ('', '0', '0.0') else ''
 include_hidden = '--include-hidden' in sys.argv
 out = collections.defaultdict(list); stats = collections.Counter(); used = set()
-rows = [r for r in csv.DictReader(open(exp, encoding='utf-8'))]
+rows = [] if FROM_DATA else [r for r in csv.DictReader(open(exp, encoding='utf-8'))]
+if FROM_DATA:
+    for f in sorted(_g.glob(site + '/data/products/*.json')):
+        for p in json.load(open(f)): out[p['cat']].append(p); used.add(p['slug'])
 
 def record(r, cat, slug, sub, img, unlisted=False):
     brand, part = r['BRAND'].strip(), r['PART NO'].strip()
@@ -110,7 +126,7 @@ for cat, items in out.items():
 # hash is unchanged; new or changed records get today. The sitemaps themselves are made after the Hugo build by scripts/make_sitemaps.py.
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lastmod_state, datetime
-_state, _n = lastmod_state.update(lastmod_state.load(site), [p for items in out.values() for p in items], datetime.date.today().isoformat(), replace_all=not only)
+_state, _n = lastmod_state.update(lastmod_state.load(site), [p for items in out.values() for p in items], datetime.date.today().isoformat(), replace_all=not only and not FROM_DATA)
 lastmod_state.save(site, _state)
 print('lastmod-state:', _n, f'({len(_state)} products)')
 
@@ -150,9 +166,10 @@ if not only:
         for p in items:
             b = bmap.get(norm(p.get('brand')))
             if b and not p.get('unlisted'): lists[b].append(card_row(p))
+    _ob = _order(site + '/static/data/brand')
     shutil.rmtree(site + '/static/data/brand', ignore_errors=True); os.makedirs(site + '/static/data/brand')
     for b, rows in lists.items():
-        json.dump(rows, open(f"{site}/static/data/brand/{b}.json", 'w'), ensure_ascii=False, separators=(',', ':'))
+        json.dump(_keep(_ob, b + '.json', rows), open(f"{site}/static/data/brand/{b}.json", 'w'), ensure_ascii=False, separators=(',', ':'))
     json.dump({b: len(r) for b, r in lists.items()}, open(site + '/data/brandcounts.json', 'w'), separators=(',', ':'))
     stats['brands_with_products'] = len(lists); stats['products_linked_to_brand'] = sum(len(r) for r in lists.values())
 
@@ -170,15 +187,16 @@ if not only:
             typ = subnames.get((p['cat'], p.get('sub', '')), p.get('subName') or catnames.get(p['cat'], ''))
             dims = dims_text(p)
             shards[key].append([p['slug'], p.get('brand', ''), p.get('part', ''), typ, dims])
+    _os_ = _order(site + '/static/search')
     _sh.rmtree(site + '/static/search', ignore_errors=True); os.makedirs(site + '/static/search')
     split = []
     for key, rows in shards.items():
         if len(rows) > 4000:
             split.append(key); sub3 = collections.defaultdict(list)
             for r in rows: sub3[(norm(r[2]) + '__')[:3]].append(r)
-            for k3, r3 in sub3.items(): json.dump(r3, open(f"{site}/static/search/{k3}.json", 'w'), ensure_ascii=False, separators=(',', ':'))
+            for k3, r3 in sub3.items(): json.dump(_keep(_os_, k3 + '.json', r3), open(f"{site}/static/search/{k3}.json", 'w'), ensure_ascii=False, separators=(',', ':'))
         else:
-            json.dump(rows, open(f"{site}/static/search/{key}.json", 'w'), ensure_ascii=False, separators=(',', ':'))
+            json.dump(_keep(_os_, key + '.json', rows), open(f"{site}/static/search/{key}.json", 'w'), ensure_ascii=False, separators=(',', ':'))
     brands_meta = []
     for f in sorted(_g2.glob(site + '/content/brand/*.md')):
         if f.endswith('_index.md'): continue
@@ -190,7 +208,7 @@ if not only:
     stats['search_files'] = len(os.listdir(site + '/static/search'))
 
 # Netlify: 301 redirects for data/catalog/redirects.json, kept between two marker lines in static/_redirects
-if not only and os.path.exists(site + '/static/_redirects'):
+if not only and not FROM_DATA and os.path.exists(site + '/static/_redirects'):
     START, END = '# BEGIN product redirects (scripts/build_products.py)', '# END product redirects'
     txt = open(site + '/static/_redirects').read()
     if START in txt: txt = txt[:txt.index(START)] + txt[txt.index(END) + len(END) + 1:]

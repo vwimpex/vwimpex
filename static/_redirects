@@ -3,7 +3,7 @@
 /about-us/   /about-us   301
 /brands/     /brands     301
 /contact-us/ /contact-us 301
-# Old per-product quote URLs (/getQuote/<slug>): one quote form only, old URLs 301 to it. First on purpose, forced (!)
+# /getQuote/<slug> (old per-product quote URLs) -> the one quote form. First on purpose, forced (!); :slug cannot match /getQuote itself
 /getQuote/:slug  /getQuote  301!
 /getQuote/   /getQuote   301
 /signin/     /signin     301
@@ -352,6 +352,8 @@
 /product/thk-roller-bearings-rb9016uuc0-1 /product/thk-roller-bearings-rb9016uuc0 301!
 # END product redirects
 
+
+# Old per-product quote URLs: see the /getQuote/:slug rule at the top. (scripts/build_products.py inserts the product redirects above this line)
 
 /products/category/:cat/:sub/page/:n  /products/category/:cat/:sub/page/:n.html  200
 /brand/:slug/page/:n          /brand/:slug/page/:n.html          200

@@ -177,6 +177,10 @@ CI mein: same script, `SSH_TARGET` + deploy key secret. Build runner pe ≥ 12 G
 
 **Ek din pehle (staging):**
 - [ ] **`templateUpdated` set karo (full build se PEHLE):** `data/catalog/meta.json` mein `"templateUpdated"` = **planned launch date** (`YYYY-MM-DD`; build ki date nahi). Sitemaps build mein bante hain, isliye build ke baad badla to sirf `python3 scripts/make_sitemaps.py public` dobara. Build ke baad `python3 scripts/check_sitemap_lastmod.py public`: lastmod aaj se aage nahi ho sakta, isliye launch date future mein ho to ye warning dega – launch din tak expected hai, par launch ke baad ek baar phir chalao, koi warning nahi chahiye. Rules: `docs/sitemap-lastmod.md`.
+- [ ] **Fresh admin export right before the final build.** Take a fresh admin export right before the final build, re-run the import, and re-run the old-sitemap vs new-data comparison; it must report 0 missing:
+  `python3 scripts/build_products.py <export.csv> .` (then `python3 scripts/build_hubs.py`), then `python3 scripts/check_old_urls.py --csv docs/missing-old-urls.csv`.
+  The script fetches the old sitemap (pages, categories, brands, products) and lists every old URL that is neither a page in the new data nor an exact redirect in `static/_redirects` / `data/catalog/redirects.json`. Exit code 1 = something is missing, do NOT build.
+  Why: products added to the old admin after the last export (serial no. > the highest `id` in `data/products`) are otherwise lost (627 were, see `docs/missing-old-products.csv`, recovered with `scripts/recover_old_products.py` into `data/catalog/old-site-extra.json`). If the export still lacks products that the old site has, the import skips them (`skipped_not_on_old_site`): check that number too.
 - [ ] Poora `./build.sh` chala, `public/` mein ≥ 230k HTML (**abhi adhoora**: 31,191 sitemap URL ki file nahi bani; disk free karke dobara).
 - [ ] `deploy/deploy.sh` staging pe, `X-Robots-Tag: noindex` + `auth_basic` on.
 - [ ] `nginx -t` OK. Redirect tests:
@@ -201,7 +205,7 @@ CI mein: same script, `SSH_TARGET` + deploy key secret. Build runner pe ≥ 12 G
 5. [ ] **Saare sitemap URLs 200:** `python3 deploy/check_sitemap.py https://vwimpex.com` (239,330 URLs, ~15 min; redirect = fail, kyunki sitemap mein sirf final URL hona chahiye). `sitemap-failures.txt` khali hona chahiye. Koi bhi non-200 ho to launch roko.
 6. [ ] Spot check: `/product/neutral-ball-bearings-e205e` (VW-06) 200 + self-canonical; ek paginated page `/brand/skf/page/3`; `/search?q=6205`.
 7. [ ] **Search Console:** property `https://vwimpex.com/` (https + non-www canonical), purana sitemap hatao/replace, **`https://vwimpex.com/sitemap-main.xml` (already submitted; resubmit/refresh)**; URL Inspection se 3–4 product URLs; Coverage/Pages report agle 7 din dekho.
-8. [ ] Old URL crawl: purani site ki URL list (Screaming Frog / old sitemap) naye host par – sab 200 ya 301 hon, 404 nahi.
+8. [ ] Old URL crawl: purani site ki URL list (Screaming Frog / old sitemap) naye host par – sab 200 ya 301 hon, 404 nahi. Data-level check: `python3 scripts/check_old_urls.py` must print `MISSING: 0` (see "Fresh admin export" above); live check: the same old URL list against the new host.
 9. [ ] GA4 (E-03): Measurement ID mile to; quote submit pe `generate_lead` event.
 10. [ ] Monitoring: nginx `access.log` mein 404/5xx, disk/inode alert (`df -h`, `df -i`), cert renewal (`certbot renew --dry-run`).
 11. [ ] Rollback ready: `deploy/rollback.sh` ek baar staging pe test kiya hua ho.
