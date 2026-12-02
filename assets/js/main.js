@@ -129,11 +129,12 @@ document.querySelectorAll('[data-product-browser]').forEach(async (box) => {
   brandSel && brandSel.addEventListener('change', filter);
 });
 
-// One quote form (/getQuote): product name pre-filled from ?product=<brand part>
-const qProduct = document.getElementById('q-product');
+// One quote form (/getQuote): product name pre-filled from ?product=<brand part>, quantity from ?qty= (positive whole number, else 1)
+const qProduct = document.getElementById('q-product'), qQty = document.getElementById('q-qty');
 if (qProduct) {
-  const v = new URLSearchParams(location.search).get('product');
+  const sp = new URLSearchParams(location.search), v = sp.get('product'), n = (sp.get('qty') || '').trim();
   if (v && !qProduct.value) qProduct.value = v;
+  if (qQty && !qQty.value && (v || sp.has('qty'))) qQty.value = /^\d{1,6}$/.test(n) && +n > 0 ? String(+n) : '1';
 }
 
 // Lead forms (POST /api/form): keep typed data in sessionStorage so a server-side error (redirect back with ?error=) never loses it
@@ -146,7 +147,7 @@ if (qProduct) {
   f.addEventListener('submit', () => store((s) => s.setItem(key, JSON.stringify(Object.fromEntries(els().map((e) => [e.name, e.value]))))));
   if (!err) { store((s) => s.removeItem(key)); return; }
   const saved = JSON.parse(store((s) => s.getItem(key)) || '{}');
-  els().forEach((e) => { if (saved[e.name] != null) e.value = saved[e.name]; });
+  els().forEach((e) => { if (saved[e.name]) e.value = saved[e.name]; });   // only non-empty: never blank a pre-filled field
   const bad = (params.get('fields') || '').split(',').filter(Boolean);
   bad.forEach((n) => { const e = f.elements[n]; if (e) e.setAttribute('aria-invalid', 'true'); });
   const box = f.querySelector('[data-form-error]');
