@@ -1,11 +1,12 @@
 {{- /* Product card like the old site (image, title, type, spec chips, availability, Get A Quote) */ -}}
 {{- $url := printf "/product/%s" .slug | relURL }}
 {{- $dims := partial "product-dims.html" . }}
-{{- $img := partial "product-img.html" . }}
+{{- $img := partial "product-img.html" . }}{{ $real := and .img (not (hasSuffix .img "/")) }}
 {{- $cat := index site.Data.categories .cat | default dict }}{{ $sub := .subName }}{{ $s := .sub }}{{ range $cat.subcategories }}{{ if eq .slug $s }}{{ $sub = .heading | default .name }}{{ end }}{{ end }}
 <article class="pcard">
   <a class="pcard-media" href="{{ $url }}">
-    <img src="{{ $img }}" alt="{{ $.brand }} {{ $.part }}" loading="lazy" decoding="async" width="240" height="240">
+    {{- if $real }}<img src="{{ $img }}" alt="{{ $.brand }} {{ $.part }}" loading="lazy" decoding="async" width="240" height="240">
+    {{- else }}{{ partial "bearing-svg.html" (dict "type" ($sub | default .subName) "part" .part "size" 150) }}{{ end }}
   </a>
   <div class="pcard-body">
     <h3><a href="{{ $url }}">{{ .brand }} - {{ .part }}{{ with $sub }} | {{ . }}{{ end }}{{ with $dims }} | {{ . }}{{ end }}</a></h3>

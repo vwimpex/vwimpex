@@ -109,6 +109,9 @@ for r, cat, subs in pending:   # pass 2: brand + part in any category, then prod
 for m in extra.get('manual', []):
     if m['slug'] not in used and (not only or m['cat'] == only):
         used.add(m['slug']); out[m['cat']].append(m); stats['old_site_unlisted_manual'] += 1
+# desc_fix {slug: description}: corrections of the admin DESCRIPTION text (e.g. FAG 108-TVH-C3 says "Bearing No.11206-TVH"); applied on every import
+for _p in (x for items in out.values() for x in items):
+    if _p['slug'] in extra.get('desc_fix', {}): _p['desc'] = extra['desc_fix'][_p['slug']]; stats['desc_fixed'] += 1
 # old-site URLs with no export row left: keep them as basic pages so no old URL breaks
 for (b, pn, cat), lst in real.items():
     for slug, sub, img in lst:

@@ -1,3 +1,4 @@
+import { bearingSvg } from './bearing-ill.js';
 // VW Impex – site interactions (no dependencies)
 
 // Sticky header shadow
@@ -87,7 +88,7 @@ document.querySelectorAll('[data-product-browser]').forEach(async (box) => {
   const card = (r) => {
     const [slug, brand, part, type, dims, specs, img, price] = r, url = '/product/' + slug, src = img || ph;
     const title = `${brand} - ${part}${(r[9] || sub) ? ' | ' + (r[9] || sub) : ''}${dims ? ' | ' + dims : ''}`;
-    return `<article class="pcard"><a class="pcard-media" href="${url}"><img src="${esc(src)}" alt="${esc(brand + ' ' + part)}" loading="lazy" decoding="async" width="240" height="240"></a>` +
+    return `<article class="pcard"><a class="pcard-media" href="${url}">${img && !img.endsWith("/") ? `<img src="${esc(src)}" alt="${esc(brand + ' ' + part)}" loading="lazy" decoding="async" width="240" height="240">` : bearingSvg(r[9] || r[3] || sub, part, 150)}</a>` +
       `<div class="pcard-body"><h3><a href="${url}">${esc(title)}</a></h3>${type ? `<p class="pcard-type">${esc(type)}</p>` : ''}` +
       (specs ? `<ul class="spec-list">${specs.split('|').map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : '') +
       (price ? `<p class="price" data-inr="${esc(price)}">₹${Number(price).toLocaleString('en-IN')}</p>` : '') +

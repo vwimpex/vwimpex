@@ -1,4 +1,5 @@
 {{ define "main" }}
+{{- /* bearing illustration symbols for the cards without a photo (partials/bearing-svg.html, assets/js/bearing-ill.js) */}}{{ partial "pd-symbols.html" . }}
 {{- $isSub := eq .Params.level "subcategory" }}
 {{- $catURL := printf "/products/category/%s" .Params.catSlug }}
 {{- $items := partialCached "products-in.html" (dict "cat" .Params.catSlug "sub" (cond $isSub .Params.subSlug "")) .Params.catSlug (cond $isSub .Params.subSlug "") }}

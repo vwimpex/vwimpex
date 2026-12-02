@@ -1,4 +1,5 @@
 {{ define "main" }}
+{{- /* bearing illustration symbols for the cards without a photo (partials/bearing-svg.html, assets/js/bearing-ill.js) */}}{{ partial "pd-symbols.html" . }}
 {{- $pg := .Params.pagenum | default 1 }}
 {{- $key := replaceRE `[^a-z0-9]` "" (lower .Title) }}
 {{- $items := (partialCached "brand-index.html" . "brands").Get $key | default slice }}

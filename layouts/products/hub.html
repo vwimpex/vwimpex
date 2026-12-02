@@ -1,4 +1,5 @@
 {{ define "main" }}
+{{- /* bearing illustration symbols for the cards without a photo (partials/bearing-svg.html, assets/js/bearing-ill.js) */}}{{ partial "pd-symbols.html" . }}
 {{- /* Hub page: sub-category x brand (or x size / series). Data + rules: scripts/build_hubs.py, docs/hub-pages.md */}}
 {{- $all := site.Data.catalog.hubs }}
 {{- $id := .Params.hubId }}{{ $h := index $all.hubs $id }}
