@@ -21,7 +21,9 @@ RewriteRule ^(_redirects|serve\.json|hugo_stats\.json)$ - [R=404,L]
 
 # --- old site quirks ---
 RewriteRule ^sitemap\.xml$ /sitemap-main.xml [R=301,L]
+RewriteRule ^getquote/?$ /getQuote [R=301,L]          # lower case -> the real file getQuote.html (pattern is case-sensitive here)
 RewriteRule ^getQuote/.+$ /getQuote [R=301,L]
+RewriteRule ^getquote/.+$ /getQuote [R=301,L]
 RewriteRule ^index\.html$ / [R=301,L]
 
 # --- 301 map (generated): Include it from the server config, or paste the file here ---

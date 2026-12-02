@@ -33,7 +33,7 @@ Files: `deploy/nginx/vwimpex.conf`, `redirects.map`, `gone.map`, `headers.conf`.
 | Trailing slash `/about-us/` → `/about-us` (301) | `rewrite ^/(.+)/$ /$1 permanent;` sirf `location /` ke andar (taaki `/admin/` na tute) |
 | 301 duplicates (337 rules) | `map $uri $vw_redirect` + `include redirects.map` → `if ($vw_redirect) { return 301 …; }` |
 | `/sitemap.xml` → `/sitemap-main.xml` | `location = … { return 301 }` |
-| `/getQuote/<anything>` → `/getQuote` | `location ~ ^/getQuote/.+$ { return 301 /getQuote; }` |
+| `/getQuote` → 200 (file `getQuote.html`, capital Q, no redirect); `/getquote` → 301 `/getQuote`; `/getQuote/<anything>` → 301 `/getQuote` | `location = /getquote { return 301 /getQuote; }` + `location ~* ^/getquote/.+$ { return 301 /getQuote; }` |
 | **404** (VW-03) | `error_page 404 /404.html;` – status 404 hi aata hai, 200 nahi (soft-404 nahi). `404.html` ka JS pdata fallback production mein nahi chalta (`build.sh` `public/pdata` hata deta hai), isliye sirf "page not found" dikhega ✅ |
 | **410** (discontinued) | `gone.map` mein `/product/<slug> 1;` likho → 410. **Abhi file khali hai**: data mein discontinued ki list nahi hai (neeche sawal 3) |
 | www / http → https | 3 server blocks: `:80` → `https://vwimpex.com$request_uri`; `https://www` → `https://vwimpex.com$request_uri`. Ek hi hop |
@@ -60,6 +60,8 @@ echo 'deploy ALL=(root) NOPASSWD: /usr/sbin/nginx -t, /bin/systemctl reload ngin
 
 ## 2. Netlify `_redirects` (b12afa1e) → nginx / Apache
 
+> **Netlify test site and capital letters:** Netlify lower-cases every path itself: `/getQuote`, `/GETQUOTE`, `/About-Us` all answer `301 → /getquote`, `/about-us` (tested). The deployed file is `getQuote.html`, this is platform behaviour and cannot be changed from the repo (a `/getquote /getQuote` rule would loop). So `/getQuote` = 200 is only testable on nginx/Apache, not on vwimpex.netlify.app. On Netlify the quote button costs one extra hop (`/getQuote?product=…` → `/getquote?product=…`, the query string is kept).
+
 `b12afa1e` mein `static/_redirects` ke 3 hisse the. Aaj ki file (VW-02/05/13 ke baad) ko hi convert kiya hai, taaki naye rules bhi aa jaayein.
 
 | Netlify rule | nginx | Apache |
@@ -67,7 +69,7 @@ echo 'deploy ALL=(root) NOPASSWD: /usr/sbin/nginx -t, /bin/systemctl reload ngin
 | `/about-us/ /about-us 301` (+ brands, contact-us, getQuote, signin, signup) | ek generic `rewrite ^/(.+)/$ /$1 permanent;` | `RewriteRule ^(.+)/$ /$1 [R=301]` (jab `$1.html` exist kare) |
 | `/sitemap.xml /sitemap-main.xml 301` | `location =` + `return 301` | `RewriteRule ^sitemap\.xml$ /sitemap-main.xml [R=301]` |
 | 337 × `/product/<old>-1 /product/<new> 301!` (`build_products.py` likhta hai) | `redirects.map` (generated) | `redirects.conf` (generated) |
-| `/getQuote/* /getQuote 301` | `location ~ ^/getQuote/.+$` | `RewriteRule ^getQuote/.+$` |
+| `/getQuote/* /getQuote 301`, `/getquote /getQuote 301` (Netlify: not possible, see below) | `location ~* ^/getquote/.+$` + `location = /getquote` | `RewriteRule ^getquote/?$`, `^getQuote/.+$` |
 | `/products/category/:cat/:sub/page/:n … 200` aur baaki `200` rewrites | `try_files $uri $uri.html` | `RewriteCond …\.html -f` + `RewriteRule ^(.+)$ $1.html` |
 | `301!` (force, file ho tab bhi) | `if ($vw_redirect)` server level pe, `try_files` se pehle chalta hai ✅ | `RedirectMatch` mod_alias, rewrite se pehle ✅ |
 
@@ -189,7 +191,10 @@ CI mein: same script, `SSH_TARGET` + deploy key secret. Build runner pe ≥ 12 G
   curl -sI $H/about-us/            | head -3   # 301 -> /about-us
   curl -sI $H/about-us             | head -1   # 200
   curl -sI $H/product/akn-ball-bearings-6210c3sq77-1 | head -3   # 301 -> /product/akn-ball-bearings-6210c3sq77
+  curl -sI $H/getQuote             | head -1   # 200 (capital Q, no redirect: the built file is getQuote.html)
+  curl -sI $H/getquote             | head -3   # 301 -> /getQuote (the old site gives 404 here; we send it to the real page in one hop)
   curl -sI $H/getQuote/anything    | head -3   # 301 -> /getQuote
+  curl -sI $H/getQuote/abc         | head -3   # 301 -> /getQuote (one hop, no second redirect)
   curl -sI $H/sitemap-main.xml     | head -3   # 200 (the index); /sitemap.xml -> 301 to it
   curl -sI $H/no-such-page         | head -1   # 404
   curl -sI http://vwimpex.com/about-us | head -3 # 301 -> https://vwimpex.com/about-us (ek hop)

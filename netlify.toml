@@ -6,7 +6,7 @@
 # The test site is noindex so Google never sees it.
 # ---------------------------------------------------------------------------
 [build]
-  command = "node scripts/build-related.mjs && python3 scripts/build_pdata.py . && python3 scripts/build_hubs.py --quiet && hugo --gc --minify -b \"${DEPLOY_PRIME_URL:-$URL}/\" && python3 scripts/make_sitemaps.py public --base \"${DEPLOY_PRIME_URL:-$URL}\" --include-noindex"
+  command = "node scripts/build-related.mjs && python3 scripts/build_pdata.py . && python3 scripts/build_hubs.py --quiet && python3 scripts/check_search_index.py && hugo --gc --minify -b \"${DEPLOY_PRIME_URL:-$URL}/\" && python3 scripts/make_sitemaps.py public --base \"${DEPLOY_PRIME_URL:-$URL}\" --include-noindex"
   publish = "public"
 
 [build.environment]

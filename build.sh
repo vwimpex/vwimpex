@@ -11,6 +11,7 @@ HUGO="hugo --minify --gc -d $OUT"
 node --max-old-space-size=4096 scripts/build-related.mjs
 # hub pages for lists deeper than 50 pages (data/catalog/hubs.json, docs/hub-pages.md)
 python3 scripts/build_hubs.py
+python3 scripts/check_search_index.py   # every product in data must be in the search index (exits 1 and lists the missing slugs)
 rm -rf "$OUT"
 START="$(mktemp)"
 HUGO_PRODUCTS=none $HUGO

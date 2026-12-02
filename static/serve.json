@@ -4,7 +4,9 @@
   "directoryListing": false,
   "redirects": [
     { "source": "/sitemap.xml", "destination": "/sitemap-main.xml", "type": 301 },
-    { "source": "/getQuote/:slug", "destination": "/getQuote", "type": 301 }
+    { "source": "/getQuote/:slug", "destination": "/getQuote", "type": 301 },
+    { "source": "/getquote", "destination": "/getQuote", "type": 301 },
+    { "source": "/getquote/:slug", "destination": "/getQuote", "type": 301 }
   ],
   "rewrites": [
     { "source": "/products/category/:cat/:sub/page/:n", "destination": "/products/category/:cat/:sub/page/:n.html" },

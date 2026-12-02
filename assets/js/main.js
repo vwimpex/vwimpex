@@ -205,12 +205,14 @@ try { if (localStorage.getItem('vw-editor')) document.querySelectorAll('[data-ed
     metaEl.innerHTML = html;
     // products: by part number prefix (2–3 characters pick the index file)
     const part = norm(partWords.join(''));
-    let rows = [];
-    if (part.length >= 2) {
-      const k2 = part.slice(0, 2);
-      const file = meta.split.includes(k2) ? (part.length >= 3 ? part.slice(0, 3) : null) : k2;
-      if (file) rows = await getJSON(file);
-      else { status.textContent = 'Type one more character of the part number…'; prodEl.innerHTML = ''; return; }
+    let rows = [], short = false;
+    if (part.length >= 1) {
+      // 1 character (e.g. part number "6"): the index file <c>_ holds the parts that are exactly that one character.
+      // 2 characters in a split prefix: <k2>_ holds the parts that are exactly those two characters.
+      const k2 = part.slice(0, 2), isSplit = part.length >= 2 && meta.split.includes(k2);
+      const file = part.length === 1 ? part + '_' : isSplit ? (part.length >= 3 ? part.slice(0, 3) : k2 + '_') : k2;
+      short = part.length === 1 || (isSplit && part.length === 2);
+      rows = await getJSON(file);
       rows = rows.filter((r) => norm(r[2]).startsWith(part) && (!brandFilter || norm(r[1]) === norm(brandFilter[0])));
     } else if (brandFilter) {
       status.innerHTML = `Open the <a href="/brand/${esc(brandFilter[1])}">${esc(brandFilter[0])} page</a> to browse all its products, or add a part number.`;
@@ -223,7 +225,8 @@ try { if (localStorage.getItem('vw-editor')) document.querySelectorAll('[data-ed
       `<li class="browser-item"><a class="browser-name" href="/product/${esc(r[0])}"><strong>${esc(r[1])}</strong> ${esc(r[2])} <span class="muted">· ${esc(r[3])}</span></a>` +
       `<span class="browser-dims">${r[4] ? esc(r[4]) : ''}</span><a class="btn btn-ghost btn-sm" href="${box.dataset.quote}?product=${encodeURIComponent(r[1] + ' ' + r[2])}" rel="nofollow">Get a Quote</a></li>`).join('') + '</ul>' : '';
     status.textContent = rows.length ? (rows.length > 100 ? `Showing 100 of ${rows.length.toLocaleString('en-IN')} parts – type more of the part number to narrow down.` : `${rows.length} part${rows.length > 1 ? 's' : ''} found.`)
-      : (part.length >= 2 ? 'No part number starts with “' + q + '”.' : '');
+      : (part.length >= 1 ? 'No part number matches “' + q + '”.' : '');
+    if (rows.length && short) status.textContent += ' Type one more character of the part number to see longer part numbers.';
   }
   let t;
   input.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => run(input.value), 200); });

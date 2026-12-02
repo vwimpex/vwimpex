@@ -183,7 +183,7 @@ if not only:
     for items in out.values():
         for p in items:
             key = norm(p.get('part'))[:2]
-            if len(key) < 2: key = (key + '_')[:2]
+            key = (key + '__')[:2]   # 1-char part "6" -> 6_.json (the search JS reads it); a part with no letters/digits at all -> __.json
             typ = subnames.get((p['cat'], p.get('sub', '')), p.get('subName') or catnames.get(p['cat'], ''))
             dims = dims_text(p)
             shards[key].append([p['slug'], p.get('brand', ''), p.get('part', ''), typ, dims])
@@ -206,6 +206,11 @@ if not only:
                 [[s_.get('heading') or s_['name'], f"/products/category/{c['slug']}/{s_['slug']}", c['name']] for c in cats for s_ in c['subcategories']]
     json.dump({'split': split, 'brands': brands_meta, 'categories': cats_meta}, open(site + '/static/search/meta.json', 'w'), ensure_ascii=False, separators=(',', ':'))
     stats['search_files'] = len(os.listdir(site + '/static/search'))
+    # the index must hold every product: same check as scripts/check_search_index.py (fails the import, prints the missing slugs)
+    _want = {p['slug'] for items in out.values() for p in items}
+    _got = set(r[0] for f_ in _g2.glob(site + '/static/search/*.json') if not f_.endswith('meta.json') for r in json.load(open(f_)))
+    if _want != _got:
+        print(f'SEARCH INDEX MISMATCH: {len(_want)} products, {len(_got)} slugs in static/search; missing: {sorted(_want - _got)[:50]}'); sys.exit(1)
 
 # Netlify: 301 redirects for data/catalog/redirects.json, kept between two marker lines in static/_redirects
 if not only and not FROM_DATA and os.path.exists(site + '/static/_redirects'):
