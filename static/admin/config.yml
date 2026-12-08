@@ -40,6 +40,7 @@ collections:
     - label: "Hero (top banner)"
       name: hero
       widget: object
+      summary: "{{heading}}"
       fields:
       - label: Background photo
         name: image
@@ -82,6 +83,8 @@ collections:
     - label: Categories section
       name: categories
       widget: object
+      collapsed: true
+      summary: "{{heading}}"
       fields:
       - label: Small label
         name: eyebrow
@@ -101,6 +104,8 @@ collections:
     - label: Brands section (logos come from Featured brands in Shared sections)
       name: brands
       widget: object
+      collapsed: true
+      summary: "{{heading}}"
       fields:
       - label: Small label
         name: eyebrow
@@ -114,6 +119,8 @@ collections:
     - label: Why VW Impex section (dark)
       name: why
       widget: object
+      collapsed: true
+      summary: "{{heading}}"
       fields:
       - label: Photo (large)
         name: image
@@ -143,6 +150,8 @@ collections:
     - label: How it works section
       name: steps
       widget: object
+      collapsed: true
+      summary: "{{heading}}"
       fields:
       - label: Small label
         name: eyebrow
@@ -159,6 +168,8 @@ collections:
     - label: Values section (the 5 values come from Shared sections → Our values)
       name: values
       widget: object
+      collapsed: true
+      summary: "{{heading}}"
       fields:
       - label: Small label
         name: eyebrow
@@ -172,6 +183,8 @@ collections:
     - label: Quote banner (bottom)
       name: cta
       widget: object
+      collapsed: true
+      summary: "{{heading}}"
       fields:
       - label: Background photo
         name: image

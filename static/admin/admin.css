@@ -302,3 +302,217 @@ body [class*="SidebarNavLink"][href$="/collections/settings"] [class*="IconWrapp
 /* 18. Header site link: show "View live site ↗" instead of the bare domain (the link target is display_url in config.yml) */
 body [class*="AppHeaderSiteLink"] { font-size: 0 !important; }
 body [class*="AppHeaderSiteLink"]::after { content: "View live site \2197"; font-size: 14px; font-weight: 500; }
+
+/* =====================================================================================================
+   19. ENTRY EDITOR (premium look). Class names come from the Decap 3.16.3 source (emotion labels), e.g.
+   ToolbarContainer, ToolbarSectionBackLink, BackArrow, BackCollection, BackStatusChanged/Unchanged, SaveButton, DeleteButton,
+   PreviewButtonContainer, ControlPaneContainer (outer pane AND inner 820px column), ControlContainer (one field),
+   FieldLabel, ControlHint, ControlErrorsList, TopBarContainer / ExpandButtonContainer (object & list header), AddButton,
+   StyledListItemTopBar, ImageWrapper, FileWidgetButton(Remove), ToggleContainer/Background/Handle, PreviewPaneContainer,
+   PreviewPaneFrame, ViewControls, EditorControlBar (markdown toolbar), react-select (-control, -menu, -option ...).
+   Only colours, radii, spacing and a few pseudo-elements: no behaviour or data is touched.
+   ===================================================================================================== */
+:root {
+  --ed-blue: #2b88c0; --ed-blue-hover: #1f6f9f; --ed-blue-soft: rgba(43, 136, 192, .12); --ed-ring: rgba(43, 136, 192, .15);
+  --ed-red: #c8102e; --ed-green: #16a34a; --ed-green-soft: #dcfce7; --ed-amber: #b45309; --ed-amber-soft: #fef3c7;
+  --ed-bg: #f4f6f9; --ed-card: #fff; --ed-border: #e3e8ef; --ed-text: #0f172a; --ed-muted: #64748b;
+  --ed-r-card: 14px; --ed-r-in: 10px;
+  --ed-shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 4px 16px rgba(15, 23, 42, .06);
+  --ed-font: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --ed-t: 150ms ease;
+}
+body [class*="EditorContainer"]:not([class*="RawEditorContainer"]) { background: var(--ed-bg) !important; font-family: var(--ed-font); color: var(--ed-text); }
+
+/* ---- 1. Top toolbar ---- */
+body [class*="EditorContainer"] > [class*="ToolbarContainer"] {
+  background: #fff !important; border-bottom: 1px solid var(--ed-border); padding: 0 12px; align-items: center;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 6px 20px rgba(15, 23, 42, .06) !important;
+}
+body [class*="EditorContainer"] > [class*="ToolbarContainer"] [class*="ToolbarSectionMain"] { align-items: center; }
+body [class*="ToolbarSectionBackLink"] {
+  border: 0 !important; background: transparent !important; padding: 0 16px 0 4px !important; display: flex; align-items: center;
+  transition: background-color var(--ed-t);
+}
+body [class*="ToolbarSectionBackLink"] [class*="BackArrow"] {
+  width: 38px; height: 38px; margin-right: 14px !important; border-radius: 50%; background: #f1f5f9; color: var(--ed-muted) !important;
+  display: grid; place-items: center; font-size: 18px !important; transition: background-color var(--ed-t), color var(--ed-t), transform var(--ed-t);
+}
+body [class*="ToolbarSectionBackLink"]:hover [class*="BackArrow"] { background: var(--ed-blue); color: #fff !important; transform: translateX(-2px); }
+body [class*="ToolbarSectionBackLink"] [class*="BackCollection"] { font-size: 12.5px !important; font-weight: 500; color: var(--ed-muted) !important; line-height: 1.2; }
+body [class*="ToolbarSectionBackLink"] [class*="BackStatus"] { margin-top: 5px !important; font-size: 12px; line-height: 1.2; }
+/* "Changes saved" = quiet muted text; unsaved = amber pill */
+body [class*="BackStatusUnchanged"] { background: none !important; color: var(--ed-muted) !important; padding: 0 !important; font-weight: 500; border: 0 !important; }
+body [class*="BackStatusChanged"] {
+  display: inline-block; background: var(--ed-amber-soft) !important; color: var(--ed-amber) !important;
+  padding: 2px 10px !important; border-radius: 999px !important; font-weight: 600; border: 0 !important;
+}
+body [class*="ToolbarSectionMeta"] { border: 0 !important; padding: 0 !important; }
+/* buttons */
+body [class*="EditorContainer"] > [class*="ToolbarContainer"] button { transition: background-color var(--ed-t), box-shadow var(--ed-t), border-color var(--ed-t), color var(--ed-t); }
+body [class*="ToolbarContainer"] [class*="SaveButton"], body [class*="ToolbarContainer"] [class*="PublishButton"] {
+  background: var(--ed-blue) !important; color: #fff !important; border-radius: 10px !important; height: 40px; padding: 0 22px !important;
+  font-size: 14px; font-weight: 600; box-shadow: 0 2px 8px rgba(43, 136, 192, .35);
+}
+body [class*="ToolbarContainer"] [class*="SaveButton"]:hover:not([disabled]), body [class*="ToolbarContainer"] [class*="PublishButton"]:hover { background: var(--ed-blue-hover) !important; }
+body [class*="ToolbarContainer"] [class*="SaveButton"][disabled] { background: #e2e8f0 !important; color: #94a3b8 !important; box-shadow: none; }
+body [class*="ToolbarContainer"] [class*="DeleteButton"] {
+  background: #fff !important; color: var(--ed-red) !important; border: 1px solid #f3b4bd !important; border-radius: 10px !important; height: 34px; padding: 0 14px !important; font-size: 13px; font-weight: 600;
+}
+body [class*="ToolbarContainer"] [class*="DeleteButton"]:hover { background: #fef2f2 !important; border-color: var(--ed-red) !important; }
+body [class*="ToolbarContainer"] [class*="PublishedButton"], body [class*="ToolbarContainer"] [class*="PublishedToolbarButton"] {
+  background: var(--ed-green-soft) !important; color: var(--ed-green) !important; border-radius: 999px !important; font-weight: 600;
+}
+/* "View Live ↗" = ghost button */
+body [class*="PreviewButtonContainer"] a {
+  display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--ed-border); border-radius: 10px; padding: 8px 14px;
+  background: #fff; color: var(--ed-blue) !important; font-size: 13px; font-weight: 600; transition: background-color var(--ed-t), border-color var(--ed-t);
+}
+body [class*="PreviewButtonContainer"] a:hover { background: var(--ed-blue-soft); border-color: var(--ed-blue); }
+body [class*="PreviewButtonContainer"] a::after { content: "\2197"; }
+
+/* ---- 2. Left pane: grey canvas, centred 820px column, every top-level field is a white card ---- */
+body [class*="EditorContainer"] [class*="ControlPaneContainer"] { background: transparent; scrollbar-gutter: stable; }
+body [class*="ControlPaneContainer"] [class*="ControlPaneContainer"] { max-width: 820px !important; padding: 32px 0 96px !important; font-family: var(--ed-font); }
+body [class*="ControlPaneContainer"] [class*="ControlPaneContainer"] > [class*="ControlContainer"] {
+  margin-top: 20px !important; background: var(--ed-card); border: 1px solid var(--ed-border); border-radius: var(--ed-r-card);
+  box-shadow: var(--ed-shadow); padding: 24px; transition: box-shadow var(--ed-t), border-color var(--ed-t);
+}
+body [class*="ControlPaneContainer"] [class*="ControlPaneContainer"] > [class*="ControlContainer"]:first-of-type { margin-top: 0 !important; }
+body [class*="ControlPaneContainer"] [class*="ControlPaneContainer"] > [class*="ControlContainer"]:focus-within { border-color: #cfe3f1; box-shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 6px 22px rgba(43, 136, 192, .12); }
+/* fields inside cards / objects: 20px apart, no card */
+body [class*="ControlContainer"] [class*="ControlContainer"] { margin-top: 20px !important; }
+
+/* ---- 3. Labels: normal case, semibold, no grey tab; red dot = required, grey pill = optional; hint below ---- */
+body [class*="FieldLabel"] {
+  background: none !important; border: 0 !important; border-radius: 0 !important; padding: 0 0 8px !important; margin: 0 !important;
+  color: var(--ed-text) !important; font-family: var(--ed-font); font-size: 13.5px !important; font-weight: 600 !important; text-transform: none !important; letter-spacing: 0 !important;
+}
+body [class*="FieldLabel"]::before { display: none !important; content: none !important; }
+body [class*="FieldLabel"]::after {
+  content: "" !important; position: static !important; display: inline-block !important; width: 6px !important; height: 6px !important; border-radius: 50% !important;
+  background: var(--ed-red) !important; margin-left: 6px; vertical-align: middle; right: auto !important; top: auto !important;
+}
+body [class*="FieldLabel"]:has(> span)::after { display: none !important; }
+body [class*="FieldLabel"] > span {
+  display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: #eef2f6; color: var(--ed-muted);
+  font-size: 11px; font-weight: 500; vertical-align: 1px;
+}
+body [class*="ControlHint"] { padding: 8px 0 0 !important; font-size: 12.5px !important; line-height: 1.45; color: var(--ed-muted) !important; transition: color var(--ed-t); }
+body [class*="ControlHint"][class*="error"], body [class*="ControlContainer"]:has([class*="ControlErrorsList"]) [class*="ControlHint"] { color: var(--ed-red) !important; }
+body [class*="ControlErrorsList"] { text-transform: none !important; font-size: 12.5px !important; color: var(--ed-red) !important; font-weight: 600; text-align: right; }
+
+/* ---- 4. Inputs ---- */
+body [class*="ControlPaneContainer"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+body [class*="ControlPaneContainer"] textarea,
+body [class*="ControlPaneContainer"] select {
+  background: #fff !important; border: 1px solid var(--ed-border) !important; border-radius: var(--ed-r-in) !important; padding: 12px 14px !important;
+  font-family: var(--ed-font); font-size: 15px !important; color: var(--ed-text); box-shadow: none !important; outline: none !important;
+  transition: border-color var(--ed-t), box-shadow var(--ed-t), background-color var(--ed-t);
+}
+body [class*="ControlPaneContainer"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):hover,
+body [class*="ControlPaneContainer"] textarea:hover, body [class*="ControlPaneContainer"] select:hover { border-color: #b8c3d1 !important; }
+body [class*="ControlPaneContainer"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):focus,
+body [class*="ControlPaneContainer"] textarea:focus, body [class*="ControlPaneContainer"] select:focus {
+  border-color: var(--ed-blue) !important; box-shadow: 0 0 0 4px var(--ed-ring) !important;
+}
+body [class*="ControlPaneContainer"] ::placeholder { color: #94a3b8; }
+body [class*="ControlContainer"]:has([class*="ControlErrorsList"]) input:not([type="checkbox"]),
+body [class*="ControlContainer"]:has([class*="ControlErrorsList"]) textarea { border-color: var(--ed-red) !important; }
+body [class*="ControlContainer"]:has([class*="ControlErrorsList"]) input:focus,
+body [class*="ControlContainer"]:has([class*="ControlErrorsList"]) textarea:focus { box-shadow: 0 0 0 4px rgba(200, 16, 46, .12) !important; }
+/* dropdowns (Select / Relation widgets use react-select) */
+body [class*="ControlPaneContainer"] [class*="-control"] {
+  min-height: 46px; border: 1px solid var(--ed-border) !important; border-radius: var(--ed-r-in) !important; box-shadow: none !important; background: #fff; transition: border-color var(--ed-t), box-shadow var(--ed-t);
+}
+body [class*="ControlPaneContainer"] [class*="-control"]:hover { border-color: #b8c3d1 !important; }
+body [class*="ControlPaneContainer"] [class*="-control"]:focus-within { border-color: var(--ed-blue) !important; box-shadow: 0 0 0 4px var(--ed-ring) !important; }
+body [class*="ControlPaneContainer"] [class*="-control"] input { box-shadow: none !important; border: 0 !important; padding: 0 !important; }
+body [class*="-menu"] { border-radius: 12px !important; border: 1px solid var(--ed-border); box-shadow: 0 10px 30px rgba(15, 23, 42, .14) !important; overflow: hidden; }
+body [class*="-option"] { font-size: 14.5px; transition: background-color var(--ed-t); }
+body [class*="-multiValue"] { border-radius: 999px !important; background: var(--ed-blue-soft) !important; }
+/* markdown editor: same rounded look */
+body [class*="ControlPaneContainer"] [class*="EditorControlBar"] { background: #f8fafc; border: 1px solid var(--ed-border); border-bottom: 0; border-radius: var(--ed-r-in) var(--ed-r-in) 0 0; padding: 4px 6px; }
+body [class*="ControlPaneContainer"] [data-slate-editor] {
+  border: 1px solid var(--ed-border) !important; border-radius: 0 0 var(--ed-r-in) var(--ed-r-in) !important; padding: 14px 16px !important; min-height: 140px; font-size: 15px; background: #fff;
+}
+body [class*="ControlPaneContainer"] [data-slate-editor]:focus { border-color: var(--ed-blue) !important; box-shadow: 0 0 0 4px var(--ed-ring); outline: none; }
+
+/* ---- 5. Object widgets (Hero, sections): bordered card with a clickable header bar ---- */
+body [class*="ControlContainer"] div:has(> [class*="TopBarContainer"]) {
+  border: 1px solid var(--ed-border) !important; border-radius: 12px !important; overflow: hidden; background: #fff; padding: 0 !important;
+}
+body [class*="TopBarContainer"] {
+  margin: 0 !important; padding: 12px 16px !important; background: #f8fafc !important; border-radius: 0 !important; cursor: pointer;
+  transition: background-color var(--ed-t);
+}
+body [class*="TopBarContainer"]:hover { background: #f1f5f9 !important; }
+body [class*="ExpandButtonContainer"] { font-size: 14px !important; font-weight: 600 !important; color: var(--ed-text); gap: 6px; }
+body [class*="ExpandButtonContainer"] button { color: var(--ed-blue) !important; border-radius: 8px !important; transition: background-color var(--ed-t); }
+body [class*="ExpandButtonContainer"] button:hover { background: var(--ed-blue-soft) !important; }
+/* open object: line under the header, nested fields indented with a faint blue rule */
+body [class*="ControlContainer"] div:has(> [class*="TopBarContainer"]) > div:not([class*="TopBarContainer"]):not([style*="display: none"]) { padding: 4px 20px 22px 22px; margin: 0 0 0 16px; border-left: 2px solid rgba(43, 136, 192, .10); }
+body [class*="ControlContainer"] div:has(> [class*="TopBarContainer"]) > div:not([class*="TopBarContainer"]) > [class*="ControlContainer"]:first-child { margin-top: 12px !important; }
+
+/* ---- 6. List widgets: item cards, drag handle, "+ Add ..." button ---- */
+body [class*="StyledListItemTopBar"], body [class*="NestedObjectLabel"] { background: #f8fafc !important; }
+body [class*="StyledListItemTopBar"] { border-radius: 11px 11px 0 0 !important; }
+body [class*="TopBarButton"] { border-radius: 8px !important; color: var(--ed-muted) !important; transition: background-color var(--ed-t), color var(--ed-t); }
+body [class*="TopBarButton"]:hover { background: var(--ed-blue-soft) !important; color: var(--ed-blue) !important; }
+body [class*="DragIconContainer"] { cursor: grab; }
+body [class*="AddButton"] {
+  background: #fff !important; color: var(--ed-blue) !important; border: 1.5px dashed #9ec7e2 !important; border-radius: 10px !important; padding: 7px 14px !important; font-weight: 600; font-size: 13px;
+  transition: background-color var(--ed-t), border-color var(--ed-t);
+}
+body [class*="AddButton"]:hover { background: var(--ed-blue-soft) !important; border-color: var(--ed-blue) !important; }
+
+/* ---- 7. Image widget ---- */
+body [class*="ImageWrapper"] { flex-basis: 260px !important; width: 260px !important; height: 180px !important; border-radius: 10px !important; border: 1px solid var(--ed-border) !important; background-color: #f1f5f9; }
+body [class*="ImageWrapper"] [class*="StyledImage"], body [class*="ImageWrapper"] img { object-fit: contain; }
+body [class*="ControlContainer"] div:has(> [class*="FileWidgetButton"]) {
+  border: 1.5px dashed #cbd5e1; border-radius: 12px; padding: 16px; background: #fafbfd; transition: border-color var(--ed-t), background-color var(--ed-t);
+}
+body [class*="ControlContainer"] div:has(> [class*="FileWidgetButton"]):hover { border-color: var(--ed-blue); background: #f4f9fc; }
+body [class*="FileWidgetButton"] {
+  background: var(--ed-blue-soft) !important; color: var(--ed-blue) !important; border-radius: 10px !important; padding: 8px 14px !important; font-size: 13px; font-weight: 600;
+  margin: 0 8px 0 0 !important; transition: background-color var(--ed-t);
+}
+body [class*="FileWidgetButton"]:hover { background: rgba(43, 136, 192, .2) !important; }
+body [class*="FileWidgetButtonRemove"] { background: #fff !important; color: var(--ed-red) !important; border: 1px solid #f3b4bd !important; }
+body [class*="FileWidgetButtonRemove"]:hover { background: #fef2f2 !important; }
+
+/* ---- 8. Boolean switch ---- */
+body [class*="ControlPaneContainer"] [role="switch"] { width: 44px !important; height: 24px !important; }
+body [class*="ControlPaneContainer"] [class*="ToggleBackground"] { width: 44px !important; height: 24px !important; border-radius: 999px !important; background-color: #cbd5e1 !important; transition: background-color var(--ed-t); }
+body [class*="ControlPaneContainer"] [role="switch"][aria-checked="true"] [class*="ToggleBackground"] { background-color: var(--ed-blue) !important; }
+body [class*="ControlPaneContainer"] [class*="ToggleHandle"] { left: 2px !important; top: 2px !important; width: 20px !important; height: 20px !important; background: #fff !important; box-shadow: 0 1px 3px rgba(15, 23, 42, .3) !important; }
+
+/* ---- 9. Preview pane: grey backdrop, "browser window" bar on top, rounded site preview ---- */
+body [class*="PreviewPaneContainer"]:not([class*="ControlPaneContainer"]) {
+  position: relative; box-sizing: border-box; background: #eef1f5; padding: 56px 16px 0;
+}
+body [class*="PreviewPaneContainer"]:not([class*="ControlPaneContainer"])::before {
+  content: "Live preview"; position: absolute; top: 16px; left: 16px; right: 16px; z-index: 1; box-sizing: border-box; height: 40px; padding: 0 16px 0 70px; display: flex; align-items: center;
+  background: radial-gradient(circle at 16px 50%, #ff5f57 0 5px, transparent 5.5px), radial-gradient(circle at 34px 50%, #febc2e 0 5px, transparent 5.5px), radial-gradient(circle at 52px 50%, #28c840 0 5px, transparent 5.5px), #fff;
+  border: 1px solid var(--ed-border); border-bottom: 0; border-radius: 12px 12px 0 0; font-size: 12.5px; font-weight: 600; color: var(--ed-muted); letter-spacing: .02em;
+}
+body [class*="PreviewPaneFrame"] { border: 1px solid var(--ed-border) !important; border-top: 0 !important; border-radius: 0 0 12px 12px !important; background: #fff; box-shadow: var(--ed-shadow); }
+body [class*="EditorContainer"] [class*="ViewControls"] button {
+  width: 38px; height: 38px; border-radius: 50% !important; background: #fff !important; box-shadow: 0 2px 8px rgba(15, 23, 42, .15); display: inline-grid !important; place-items: center;
+  transition: box-shadow var(--ed-t), transform var(--ed-t);
+}
+body [class*="EditorContainer"] [class*="ViewControls"] button:hover { box-shadow: 0 4px 14px rgba(15, 23, 42, .22); transform: translateY(-1px); }
+body .Resizer.vertical { background: transparent; }
+
+/* ---- 10. Thin rounded scrollbars + narrow screens ---- */
+body [class*="EditorContainer"] * { scrollbar-width: thin; scrollbar-color: #c3ccd8 transparent; }
+body [class*="EditorContainer"] ::-webkit-scrollbar { width: 8px; height: 8px; }
+body [class*="EditorContainer"] ::-webkit-scrollbar-track { background: transparent; }
+body [class*="EditorContainer"] ::-webkit-scrollbar-thumb { background: #c3ccd8; border-radius: 999px; border: 2px solid transparent; background-clip: padding-box; }
+body [class*="EditorContainer"] ::-webkit-scrollbar-thumb:hover { background: #a3aebd; background-clip: padding-box; border: 2px solid transparent; }
+@media (max-width: 900px) {
+  body [class*="EditorContainer"]:not([class*="RawEditorContainer"]), body [class*="EditorContainer"] > [class*="ToolbarContainer"] { min-width: 0 !important; }
+  body [class*="ToolbarSectionBackLink"] [class*="BackCollection"] { display: none; }
+  body [class*="ToolbarContainer"] [class*="SaveButton"] { padding: 0 14px !important; }
+  body [class*="ControlPaneContainer"] [class*="ControlPaneContainer"] > [class*="ControlContainer"] { padding: 16px; }
+  body [class*="ImageWrapper"] { flex-basis: 100% !important; width: 100% !important; }
+}
