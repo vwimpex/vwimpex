@@ -7,7 +7,7 @@ local_backend: true
 editor:
   preview: false
 site_url: https://vwimpex.com
-display_url: https://vwimpex.com
+display_url: https://vwimpex.netlify.app
 logo_url: /images/uploads/logo.webp
 media_folder: static/images/uploads
 public_folder: /images/uploads
@@ -18,9 +18,9 @@ slug:
   sanitize_replacement: '-'
 collections:
 - name: pages
-  label: Manage Pages
+  label: Main Pages
   label_singular: Page
-  description: 'Texts, images and Google (SEO) details of the main website pages: Home, About, Contact, legal pages and more.'
+  description: 'Texts, images and Google (SEO) details of the main website pages: Home, About Us, Brands intro, Contact and Search.'
   editor:
     preview: true
   files:
@@ -269,6 +269,40 @@ collections:
       name: layout
       widget: hidden
       default: contact
+  - name: search
+    preview_path: 'search'
+    label: Search page
+    file: content/search.md
+    fields:
+    - label: Page title (browser tab & Google)
+      name: title
+      widget: string
+    - label: Meta description (Google snippet)
+      name: description
+      widget: text
+      required: false
+    - label: Small label above heading
+      name: eyebrow
+      widget: string
+      required: false
+    - label: Heading
+      name: heading
+      widget: string
+    - label: Intro text
+      name: lead
+      widget: text
+      required: false
+    - label: Layout
+      name: layout
+      widget: hidden
+      default: search
+- name: pages_forms
+  label: Forms & Account Pages
+  label_singular: Page
+  description: 'Get a Quote, Sign In, Sign Up, Thank you, and the customer account pages (My account, Forgot password, Set new password): page title, Google description and headings.'
+  editor:
+    preview: true
+  files:
   - name: quote
     preview_path: 'getQuote'
     label: Get a Quote
@@ -351,6 +385,85 @@ collections:
       name: body
       widget: markdown
       required: false
+  - name: account
+    preview_path: 'account'
+    label: My account (customer)
+    file: content/account.md
+    fields:
+    - label: Page title (browser tab & Google)
+      name: title
+      widget: string
+    - label: Meta description (Google snippet)
+      name: description
+      widget: text
+      required: false
+    - label: Layout
+      name: layout
+      widget: hidden
+      default: account
+    - label: Hide from Google (keep as is)
+      name: noindex
+      widget: hidden
+      default: true
+    - label: Account page script (keep as is)
+      name: auth
+      widget: hidden
+      default: true
+  - name: forgot
+    preview_path: 'forgot-password'
+    label: Forgot password
+    file: content/forgot-password.md
+    fields:
+    - label: Page title (browser tab & Google)
+      name: title
+      widget: string
+    - label: Meta description (Google snippet)
+      name: description
+      widget: text
+      required: false
+    - label: Layout
+      name: layout
+      widget: hidden
+      default: forgot-password
+    - label: Hide from Google (keep as is)
+      name: noindex
+      widget: hidden
+      default: true
+    - label: Account page script (keep as is)
+      name: auth
+      widget: hidden
+      default: true
+  - name: reset
+    preview_path: 'reset-password'
+    label: Set new password
+    file: content/reset-password.md
+    fields:
+    - label: Page title (browser tab & Google)
+      name: title
+      widget: string
+    - label: Meta description (Google snippet)
+      name: description
+      widget: text
+      required: false
+    - label: Layout
+      name: layout
+      widget: hidden
+      default: reset-password
+    - label: Hide from Google (keep as is)
+      name: noindex
+      widget: hidden
+      default: true
+    - label: Account page script (keep as is)
+      name: auth
+      widget: hidden
+      default: true
+- name: pages_legal
+  label: Legal Pages
+  label_singular: Page
+  description: 'Terms and Conditions, Privacy Policy, Return Policy and Cookies Policy.'
+  editor:
+    preview: true
+  files:
   - name: terms
     preview_path: 'terms-and-condition'
     label: Terms and Conditions
@@ -491,33 +604,6 @@ collections:
       name: body
       widget: markdown
       required: false
-  - name: search
-    preview_path: 'search'
-    label: Search page
-    file: content/search.md
-    fields:
-    - label: Page title (browser tab & Google)
-      name: title
-      widget: string
-    - label: Meta description (Google snippet)
-      name: description
-      widget: text
-      required: false
-    - label: Small label above heading
-      name: eyebrow
-      widget: string
-      required: false
-    - label: Heading
-      name: heading
-      widget: string
-    - label: Intro text
-      name: lead
-      widget: text
-      required: false
-    - label: Layout
-      name: layout
-      widget: hidden
-      default: search
 - name: blocks
   label: Shared Sections
   label_singular: Shared Section

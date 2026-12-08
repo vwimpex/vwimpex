@@ -179,7 +179,7 @@
   // (Pages > brands) are both called "brands", so one template picks the layout by collection.
   var BrandsOrPage = createClass({
     render: function () {
-      var Comp = this.props.collection.get('name') === 'pages' ? PagePreview : BrandPreview;
+      var Comp = /^pages/.test(this.props.collection.get('name')) ? PagePreview : BrandPreview;
       return h(Comp, this.props);
     }
   });
@@ -187,7 +187,7 @@
   CMS.registerPreviewTemplate('categories', CategoryPreview);
   CMS.registerPreviewTemplate('products', ProductPreview);
   CMS.registerPreviewTemplate('home', HomePreview);
-  ['about', 'contact', 'quote', 'signin', 'signup', 'thanks', 'terms', 'privacy', 'returns', 'cookies', 'search'].forEach(function (n) {
+  ['about', 'contact', 'quote', 'signin', 'signup', 'thanks', 'account', 'forgot', 'reset', 'terms', 'privacy', 'returns', 'cookies', 'search'].forEach(function (n) {
     CMS.registerPreviewTemplate(n, PagePreview);
   });
 })();

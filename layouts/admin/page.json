@@ -6,7 +6,8 @@
 {{- $_ := ($cssRes | resources.Concat "admin/preview.css").RelPermalink -}}
 {{- $cfg := readFile "static/admin/config.yml" | transform.Unmarshal (dict "format" "yaml") -}}
 {{- $pageEntry := dict -}}
-{{- range $cfg.collections }}{{ if eq .name "pages" }}{{ range .files }}{{ $pageEntry = merge $pageEntry (dict (strings.TrimPrefix "content/" .file) .name) }}{{ end }}{{ end }}{{ end -}}
+{{- /* file path -> {collection, entry} for the three page collections (pages, pages_forms, pages_legal) */ -}}
+{{- range $cfg.collections }}{{ $c := .name }}{{ if hasPrefix $c "pages" }}{{ range .files }}{{ $pageEntry = merge $pageEntry (dict (strings.TrimPrefix "content/" .file) (dict "coll" $c "name" .name)) }}{{ end }}{{ end }}{{ end -}}
 
 {{- /* brands + CMS products: count from the files (drafts are not pages) */ -}}
 {{- $bTotal := 0 }}{{ $bHidden := 0 }}
@@ -33,10 +34,12 @@
   {{- $rows = $rows | append (dict "title" .Title "type" "Product" "date" .Lastmod "edit" (printf "/admin/#/collections/products/entries/%s" (.Params.slug | default .File.BaseFileName))) }}
 {{- end }}{{ end -}}
 {{- $pages := slice site.Home }}{{ $pages = $pages | append (where site.RegularPages "Section" "") -}}
-{{- $pageCount := 0 -}}
-{{- range $pages }}{{ with .File }}{{ with index $pageEntry .Path }}{{ $pageCount = add $pageCount 1 }}{{ end }}{{ end }}{{ end -}}
+{{- $pageCount := 0 }}{{ $nMain := 0 }}{{ $nForms := 0 }}{{ $nLegal := 0 -}}
+{{- range $pages }}{{ with .File }}{{ with index $pageEntry .Path }}{{ $pageCount = add $pageCount 1 }}
+  {{- if eq .coll "pages" }}{{ $nMain = add $nMain 1 }}{{ else if eq .coll "pages_forms" }}{{ $nForms = add $nForms 1 }}{{ else }}{{ $nLegal = add $nLegal 1 }}{{ end }}
+{{- end }}{{ end }}{{ end -}}
 {{- range $pages }}{{ $p := . }}{{ with .File }}{{ with index $pageEntry .Path }}
-  {{- $rows = $rows | append (dict "title" $p.Title "type" "Page" "date" $p.Lastmod "edit" (printf "/admin/#/collections/pages/entries/%s" .)) }}
+  {{- $rows = $rows | append (dict "title" $p.Title "type" "Page" "date" $p.Lastmod "edit" (printf "/admin/#/collections/%s/entries/%s" .coll .name)) }}
 {{- end }}{{ end }}{{ end -}}
 {{- $recent := slice }}
 {{- range first 10 (sort $rows "date" "desc") }}{{ $recent = $recent | append (dict "title" .title "type" .type "date" (.date.Format "2006-01-02T15:04:05Z07:00") "edit" .edit) }}{{ end -}}
@@ -47,7 +50,7 @@
   "categories" (dict "total" (len site.Data.categories))
   "cmsProducts" (dict "total" $pTotal "hidden" $pHidden)
   "catalogProducts" (dict "total" $catalog)
-  "pages" (dict "total" $pageCount)
+  "pages" (dict "total" $pageCount "main" $nMain "forms" $nForms "legal" $nLegal)
   "hiddenItems" (add $bHidden $pHidden)
   "recent" $recent
 | jsonify (dict "indent" "  ") -}}

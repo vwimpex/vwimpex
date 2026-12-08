@@ -42,6 +42,8 @@
           <a href="/admin/#/collections/products/new"><span>＋</span> Add Product</a>
           <a href="/admin/#/collections/categories/new"><span>＋</span> Add Category</a>
           <a href="/admin/#/collections/pages/entries/home"><span>✎</span> Edit Home page</a>
+          <a href="/admin/#/collections/pages_forms"><span>✎</span> Forms &amp; account pages</a>
+          <a href="/admin/#/collections/pages_legal"><span>✎</span> Legal pages</a>
           <a href="/admin/#/collections/settings/entries/site"><span>⚙</span> Edit Settings</a>
           <a href="/admin/#/media"><span>▣</span> Open Media</a>
         </div>
@@ -90,7 +92,7 @@
         ['categories', 'Categories', d.categories.total, 'product categories', '/admin/#/collections/categories'],
         ['catalog', 'Catalog products', d.catalogProducts.total, 'bulk catalog data', null],
         ['cms', 'CMS products', d.cmsProducts.total, 'added / edited in the CMS', '/admin/#/collections/products'],
-        ['pages', 'Pages', d.pages.total, 'editable site pages', '/admin/#/collections/pages'],
+        ['pages', 'Pages', d.pages.total, d.pages.main + ' main · ' + d.pages.forms + ' forms & account · ' + d.pages.legal + ' legal', '/admin/#/collections/pages'],
         ['hidden', 'Hidden items', d.hiddenItems, 'brands + products', null]
       ];
       document.getElementById('vwd-stats').innerHTML = cards.map(function (c) {
