@@ -116,3 +116,37 @@ sitemap URLs 404 locally. Example: `neutral-ball-bearings-e205e` is in `data/pro
 (verified: `HUGO_PRODUCTS="ball-bearings@30629-30630" hugo` → `/product/neutral-ball-bearings-e205e` with self-canonical). Use `./dev.sh <product-slug>`
 to build one product (+ 100 around it); production runs `./build.sh` (all products).
 List pages: `hugo server` builds only the first 3 pages of every list (`HUGO_LISTPAGES=all` for all, production builds do all).
+
+## Customer accounts (Supabase)
+
+Customers sign up / sign in with **Supabase Auth** (free tier). This is completely separate from the CMS login
+(Netlify Identity + Git Gateway, invite-only, roles `admin`/`editor`), so a customer account can never reach the repo.
+
+**Pieces:** `supabase/schema.sql` (tables `profiles`, `quotes` + Row Level Security), `assets/js/auth.js` (all browser logic;
+loads `supabase-js` from the jsDelivr CDN, pinned + integrity hash, only when a page needs it), pages `/signin`, `/signup`,
+`/forgot-password`, `/reset-password`, `/account` (noindex). Get Quote keeps its Netlify Form (admin email) and, when the
+visitor is logged in, also inserts a row into `quotes`. Customers can read/insert only their own rows (RLS); they cannot change a quote's status.
+
+### One-time setup
+1. Supabase → new project → **SQL Editor** → run `supabase/schema.sql`.
+2. **Authentication → Providers → Email:** enabled, **Confirm email ON**, minimum password length 8.
+3. **Authentication → URL Configuration:** Site URL = the live URL; Redirect URLs = `https://<site>.netlify.app/**`,
+   `https://*--<site>.netlify.app/**` (deploy previews), `http://localhost:1313/**`.
+4. Netlify → Site configuration → Environment variables (build scope):
+   - `HUGO_SUPABASE_URL` = Project URL, `HUGO_SUPABASE_ANON_KEY` = the **anon public** key (Project Settings → API).
+   - `SECRETS_SCAN_OMIT_KEYS` is already in `netlify.toml` (these two values are public and appear in the built pages).
+   - NEVER put the `service_role` key in a `HUGO_*` variable or in the browser. Admin features (later Customers / Quotes tabs)
+     go through a Netlify Function with `SUPABASE_SERVICE_ROLE_KEY` (secret, Functions scope) that first checks the caller is a Netlify Identity `admin`.
+
+### Test locally
+Copy `supabase.env.example` to `supabase.env` (git-ignored; `dev.sh` loads it) and fill in the Project URL and the publishable/anon key, then `./dev.sh` (no `netlify dev` needed, no Functions yet).
+supabase-js v2 accepts the new `sb_publishable_...` key exactly like the old anon key.
+Without these variables the account pages show "Accounts are not available on this site yet".
+Check RLS with two accounts: user B must see none of user A's quotes or profile.
+
+### Emails
+**BEFORE LAUNCH: set up custom SMTP in Supabase** (steps below). The built-in email only allows a few messages per hour and is meant for testing; with it, real customers will not receive verification / reset emails.
+Supabase's built-in email is for testing only (very low rate limit; may only deliver to your team's addresses).
+Own SMTP later: Supabase → Project Settings → Authentication → **SMTP Settings** → enable custom SMTP (host, port, user, password,
+sender). Set SPF/DKIM for the sender domain. No code change.
+Free projects pause after ~1 week of inactivity (sign-in fails until resumed in the dashboard).

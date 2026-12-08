@@ -54,14 +54,18 @@
         {{- end }}
       </ul>
       <div class="nav-actions-mobile">
-        <a class="btn btn-ghost" href="{{ "/signin" | relURL }}">Sign in</a>
+        <a class="btn btn-ghost" data-auth-out href="{{ "/signin" | relURL }}">Sign in</a>
+        <a class="btn btn-ghost" data-auth-in href="{{ "/account" | relURL }}">My account</a>
+        <button class="btn btn-ghost" type="button" data-auth-in data-logout>Logout</button>
         <a class="btn btn-primary" href="{{ "/getQuote" | relURL }}">Get a Quote</a>
       </div>
     </nav>
 
     <div class="header-actions">
       <a class="icon-btn" href="{{ "/search" | relURL }}" aria-label="Search parts">{{ partial "icon.html" (dict "name" "search" "size" 20) }}</a>
-      <a class="btn btn-ghost" href="{{ "/signin" | relURL }}">{{ partial "icon.html" (dict "name" "user" "size" 18) }} Sign in</a>
+      <a class="btn btn-ghost" data-auth-out href="{{ "/signin" | relURL }}">{{ partial "icon.html" (dict "name" "user" "size" 18) }} Sign in</a>
+      <a class="btn btn-ghost" data-auth-in href="{{ "/account" | relURL }}">{{ partial "icon.html" (dict "name" "user" "size" 18) }} My account</a>
+      <button class="btn btn-ghost" type="button" data-auth-in data-logout>Logout</button>
       <a class="btn btn-accent" href="{{ "/getQuote" | relURL }}">Get a Quote</a>
       <button class="menu-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="main-nav" data-menu-toggle>
         {{ partial "icon.html" (dict "name" "menu" "size" 24) }}

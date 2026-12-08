@@ -2,7 +2,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 {{- $seo := partial "seo.html" . }}{{ $title := $seo.title }}
 <title>{{ $title }}</title>
-{{- if getenv "HUGO_NOINDEX" }}<meta name="robots" content="noindex, nofollow">{{ end }}
+{{- if or (getenv "HUGO_NOINDEX") .Params.noindex }}<meta name="robots" content="noindex, nofollow">{{ end }}
 <meta name="description" content="{{ $seo.description }}">
 <link rel="canonical" href="{{ partial "clean-url.html" .Permalink }}">
 <meta property="og:title" content="{{ $title }}">
@@ -12,7 +12,9 @@
 <meta property="og:type" content="{{ cond (eq .Section "product") "product" "website" }}">
 {{- range $seo.jsonld }}<script type="application/ld+json">{{ . | jsonify | safeJS }}</script>{{ end }}
 <meta name="theme-color" content="#0b4f6c">
-<script>document.documentElement.classList.add("js")</script>
+<script>document.documentElement.classList.add("js");try{if(localStorage.getItem("vw-auth"))document.documentElement.classList.add("authed")}catch(e){}</script>
+{{- /* Supabase public settings (anon key is public by design; data is protected by Row Level Security). Build-time env vars. */}}
+{{- with getenv "HUGO_SUPABASE_URL" }}{{ with getenv "HUGO_SUPABASE_ANON_KEY" }}<meta name="vw-supabase" content="{{ getenv "HUGO_SUPABASE_URL" }}" data-key="{{ . }}">{{ end }}{{ end }}
 <link rel="icon" href="{{ "apple-touch-icon.png" | relURL }}" type="image/png">
 <link rel="apple-touch-icon" href="{{ "apple-touch-icon.png" | relURL }}">
 <link rel="preconnect" href="https://fonts.googleapis.com">

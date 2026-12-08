@@ -8,6 +8,9 @@
 /getQuote/   /getQuote   301
 /signin/     /signin     301
 /signup/     /signup     301
+/account/    /account    301
+/forgot-password/ /forgot-password 301
+/reset-password/  /reset-password  301
 
 # The sitemap index is /sitemap-main.xml (submitted in Search Console); the old /sitemap.xml name redirects to it
 /sitemap.xml  /sitemap-main.xml  301

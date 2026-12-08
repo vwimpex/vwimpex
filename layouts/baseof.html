@@ -12,6 +12,9 @@
   {{- partial "footer.html" . }}
   {{- $js := resources.Get "js/main.js" | js.Build (dict "minify" hugo.IsProduction) | fingerprint }}
   <script src="{{ $js.RelPermalink }}" integrity="{{ $js.Data.Integrity }}" defer></script>
+  {{- /* Customer accounts (Supabase): tiny script, loads supabase-js from the CDN only when a page needs it */}}
+  {{- $auth := resources.Get "js/auth.js" | js.Build (dict "minify" hugo.IsProduction) | fingerprint }}
+  <script src="{{ $auth.RelPermalink }}" integrity="{{ $auth.Data.Integrity }}" defer></script>
   {{- if .IsHome }}
   {{- /* Netlify Identity: lets CMS invite / password-reset links that land on the home page continue to /admin/ */}}
   <script src="https://identity.netlify.com/v1/netlify-identity-widget.js"></script>

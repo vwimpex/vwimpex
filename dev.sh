@@ -30,6 +30,8 @@ fi
 [[ -d static/pdata && -z "$(find data/products -name "*.json" -newer static/pdata | head -1)" ]] || python3 scripts/build_pdata.py .
 # hub pages (data/catalog/hubs.json, generated, not in git; docs/hub-pages.md): rebuild when the data is newer than the file
 [[ -f data/catalog/hubs.json && -z "$(find data/products data/categories content/brand config/_default/params.yaml scripts/build_hubs.py -newer data/catalog/hubs.json -print -quit)" ]] || python3 scripts/build_hubs.py --quiet
+# customer accounts (Supabase): public URL + publishable key for local testing, see README
+[[ -f supabase.env ]] && source supabase.env
 PORT="${PORT:-1313}"
 echo "HUGO_PRODUCTS=$PRODUCTS"
 [[ -n "$ARG" && "$PRODUCTS" == *@* ]] && echo "Open: http://localhost:$PORT/product/$(basename "$ARG")"

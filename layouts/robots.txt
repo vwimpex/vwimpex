@@ -4,6 +4,9 @@ Disallow: /
 {{- else }}
 Allow: /
 Disallow: /getQuote
+Disallow: /account
+Disallow: /forgot-password
+Disallow: /reset-password
 {{- /* old site's filter/sort URLs: Google still knows them. (The old site also blocked /search/; the new /search page is left crawlable on purpose, it is a normal page with one canonical URL and is not in the sitemap.) */}}
 Disallow: /*?sort=
 Disallow: /*?color=

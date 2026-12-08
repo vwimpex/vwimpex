@@ -6,17 +6,21 @@
       <h1>Create your account</h1>
       <p class="muted">Track orders, save quotes and check out faster.</p>
     </div>
-    {{- /* Same fields as the old /signup form. Static site: posts to the shop backend (signup/saveuserinfo). */}}
-    <form class="form" method="POST" action="{{ site.Params.shopURL }}/signup/saveuserinfo">
+    {{- /* Customer accounts: Supabase Auth (assets/js/auth.js). Names go to user metadata; email must be verified before first sign-in. */}}
+    <form class="form" data-auth="signup" novalidate>
+      <p class="form-error" data-auth-error role="alert" hidden></p>
       <div class="form-row">
         <div class="field"><label for="u-first">First name *</label><input id="u-first" name="first_name" type="text" autocomplete="given-name" required></div>
         <div class="field"><label for="u-last">Last name *</label><input id="u-last" name="last_name" type="text" autocomplete="family-name" required></div>
       </div>
       <div class="field"><label for="u-email">Email *</label><input id="u-email" name="email" type="email" autocomplete="email" required></div>
-      <div class="field"><label for="u-pass">Password *</label><input id="u-pass" name="password" type="password" autocomplete="new-password" minlength="6" required></div>
-      <div class="field"><label for="u-pass2">Confirm password *</label><input id="u-pass2" name="confirm_password" type="password" autocomplete="new-password" minlength="6" required></div>
+      <div class="field"><label for="u-pass">Password *</label><input id="u-pass" name="password" type="password" autocomplete="new-password" minlength="8" required></div>
+      <div class="field"><label for="u-pass2">Confirm password *</label><input id="u-pass2" name="confirm_password" type="password" autocomplete="new-password" minlength="8" required></div>
       <button class="btn btn-primary btn-lg btn-block" type="submit">Create account</button>
     </form>
+    <div class="form-ok" data-auth-done role="status" hidden>
+      <strong>Check your email.</strong> We sent a verification link to <span data-auth-email></span>. Click it, then <a href="{{ "/signin" | relURL }}">sign in</a>.
+    </div>
     <p class="auth-foot">Already have an account? <a href="{{ "/signin" | relURL }}">Sign in</a></p>
   </div>
 </section>

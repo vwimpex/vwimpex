@@ -1,0 +1,43 @@
+{{ define "main" }}
+{{ partial "page-hero.html" . }}
+<section class="section section-tight">
+  <div class="container account" data-auth="account" hidden>
+    <div class="card form-card">
+      <h2>Your details</h2>
+      <form class="form" data-auth="profile" novalidate>
+        <p class="form-error" data-auth-error role="alert" hidden></p>
+        <p class="form-ok" data-auth-saved role="status" hidden>Saved.</p>
+        <div class="form-row">
+          <div class="field"><label for="a-first">First name</label><input id="a-first" name="first_name" type="text" autocomplete="given-name" maxlength="100"></div>
+          <div class="field"><label for="a-last">Last name</label><input id="a-last" name="last_name" type="text" autocomplete="family-name" maxlength="100"></div>
+        </div>
+        <div class="form-row">
+          <div class="field"><label for="a-email">Email</label><input id="a-email" name="email" type="email" readonly></div>
+          <div class="field"><label for="a-phone">Phone</label><input id="a-phone" name="phone" type="tel" autocomplete="tel" maxlength="40"></div>
+        </div>
+        <div class="field"><label for="a-company">Company name</label><input id="a-company" name="company" type="text" autocomplete="organization" maxlength="200"></div>
+        <div class="field"><label for="a-address">Address</label><input id="a-address" name="address" type="text" autocomplete="street-address" maxlength="300"></div>
+        <div class="form-row form-row-3">
+          <div class="field"><label for="a-city">City</label><input id="a-city" name="city" type="text" autocomplete="address-level2" maxlength="100"></div>
+          <div class="field"><label for="a-postal">Postal code</label><input id="a-postal" name="postal_code" type="text" autocomplete="postal-code" maxlength="20"></div>
+          <div class="field"><label for="a-country">Country</label>
+            <select id="a-country" name="country"><option value="">Select country</option>{{ range site.Data.countries }}<option>{{ . }}</option>{{ end }}</select></div>
+        </div>
+        <button class="btn btn-primary" type="submit">Save changes</button>
+      </form>
+      <p class="account-out"><button class="btn btn-ghost" type="button" data-logout>Logout</button></p>
+    </div>
+    <div class="card form-card">
+      <h2>My quotes</h2>
+      <p class="muted" data-quotes-empty hidden>No quotes yet. <a href="{{ "/getQuote" | relURL }}">Request a quote</a>.</p>
+      <div class="table-wrap" data-quotes-wrap hidden>
+        <table class="quotes-table">
+          <thead><tr><th>Date</th><th>Product</th><th>Qty</th><th>Status</th></tr></thead>
+          <tbody data-quotes></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="container prose prose-narrow" data-auth-wait><p class="muted">Loading your account…</p></div>
+</section>
+{{ end }}

@@ -1,0 +1,200 @@
+// Customer accounts (Supabase Auth). Loaded on every page; does nothing until needed.
+// supabase-js (pinned + integrity hash) is fetched from the CDN ONLY when the page needs it, and only the public anon key is used.
+// All data access is protected by Row Level Security (supabase/schema.sql): a user can only ever read/write their own rows.
+const SB_SRC = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js';
+const SB_SRI = 'sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV';
+const KEY = 'vw-auth';                                   // localStorage key of the session (also read by the inline script in <head>)
+const $ = (s, r = document) => r.querySelector(s);
+const cfg = $('meta[name="vw-supabase"]');
+const hasSession = () => { try { return !!localStorage.getItem(KEY); } catch (e) { return false; } };
+const home = () => (document.querySelector('.logo')?.getAttribute('href') || '/');
+const path = (p) => home().replace(/\/$/, '') + p;
+const HASH = location.hash;   // captured before supabase-js clears it (recovery / confirmation tokens)
+
+let clientP;
+function client() {
+  if (clientP) return clientP;
+  clientP = new Promise((resolve, reject) => {
+    if (!cfg) return reject(new Error('not-configured'));
+    const make = () => resolve(window.supabase.createClient(cfg.content, cfg.dataset.key, {
+      auth: { storageKey: KEY, persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'implicit' },
+    }));
+    if (window.supabase) return make();
+    const s = document.createElement('script');
+    s.src = SB_SRC; s.integrity = SB_SRI; s.crossOrigin = 'anonymous';
+    s.onload = make; s.onerror = () => reject(new Error('load'));
+    document.head.appendChild(s);
+  });
+  return clientP;
+}
+const flag = (on) => document.documentElement.classList.toggle('authed', on);
+const show = (el, on = true) => { if (el) el.hidden = !on; };
+const fail = (form, msg) => { const e = $('[data-auth-error]', form); if (e) { e.textContent = msg; e.hidden = false; e.scrollIntoView({ block: 'nearest' }); } };
+const clear = (form) => show($('[data-auth-error]', form), false);
+const nice = (err) => {
+  const m = String(err?.message || err || '');
+  if (/not-configured/.test(m)) return 'Accounts are not available on this site yet.';
+  if (/load|fetch|network/i.test(m)) return 'Could not reach the sign-in service. Please check your connection and try again.';
+  if (/rate|too many|seconds/i.test(m)) return 'Too many attempts. Please wait a minute and try again.';
+  if (/password.*(short|least|weak)/i.test(m)) return 'Password is too weak. Use at least 8 characters.';
+  return 'Something went wrong. Please try again.';
+};
+const safeNext = () => { const n = new URLSearchParams(location.search).get('next'); return n && /^\/[^/\\]/.test(n) ? n : null; };
+const busy = (form, on) => form.querySelectorAll('button[type=submit]').forEach((b) => (b.disabled = on));
+
+// ---- Logout (header + account page) ----
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-logout]');
+  if (!b) return;
+  e.preventDefault();
+  try { const sb = await client(); await sb.auth.signOut(); } catch (err) { try { localStorage.removeItem(KEY); } catch (x) {} }
+  flag(false); location.href = home();
+});
+
+// ---- Sign up ----
+const fSignup = $('form[data-auth="signup"]');
+fSignup?.addEventListener('submit', async (e) => {
+  e.preventDefault(); clear(fSignup);
+  const d = Object.fromEntries(new FormData(fSignup));
+  if (!d.first_name.trim() || !d.last_name.trim()) return fail(fSignup, 'Please enter your first and last name.');
+  if (d.password.length < 8) return fail(fSignup, 'Password must be at least 8 characters.');
+  if (d.password !== d.confirm_password) return fail(fSignup, 'The two passwords do not match.');
+  busy(fSignup, true);
+  try {
+    const sb = await client();
+    const { error } = await sb.auth.signUp({
+      email: d.email.trim(), password: d.password,
+      options: { data: { first_name: d.first_name.trim(), last_name: d.last_name.trim() }, emailRedirectTo: location.origin + path('/signin') + '?verified=1' },
+    });
+    if (error) throw error;
+    // Same message whether or not the email already exists (does not reveal registered emails)
+    $('[data-auth-email]').textContent = d.email.trim(); show(fSignup, false); show($('[data-auth-done]'));
+  } catch (err) { fail(fSignup, nice(err)); busy(fSignup, false); }
+});
+
+// ---- Sign in ----
+const fSignin = $('form[data-auth="signin"]');
+if (fSignin) {
+  if (new URLSearchParams(location.search).has('verified')) show($('[data-auth-verified]'));
+  const resend = $('[data-auth-resend]', fSignin);
+  client().then((sb) => sb.auth.getSession()).then(({ data }) => { if (data?.session) location.replace(safeNext() || path('/account')); }).catch(() => {});
+  fSignin.addEventListener('submit', async (e) => {
+    e.preventDefault(); clear(fSignin); show(resend, false);
+    const d = Object.fromEntries(new FormData(fSignin));
+    busy(fSignin, true);
+    try {
+      const sb = await client();
+      const { error } = await sb.auth.signInWithPassword({ email: d.email.trim(), password: d.password });
+      if (error) {
+        if (/not confirmed/i.test(error.message)) { show(resend); return fail(fSignin, 'Please verify your email first. Check your inbox for the verification link.'); }
+        if (/invalid login/i.test(error.message)) return fail(fSignin, 'Email or password is incorrect.');
+        throw error;
+      }
+      flag(true); location.href = safeNext() || path('/account');
+    } catch (err) { fail(fSignin, nice(err)); } finally { busy(fSignin, false); }
+  });
+  resend?.addEventListener('click', async () => {
+    const email = fSignin.elements.email.value.trim(); if (!email) return fail(fSignin, 'Enter your email above first.');
+    try {
+      const sb = await client();
+      const { error } = await sb.auth.resend({ type: 'signup', email, options: { emailRedirectTo: location.origin + path('/signin') + '?verified=1' } });
+      if (error) throw error; clear(fSignin); resend.textContent = 'Verification email sent';
+    } catch (err) { fail(fSignin, nice(err)); }
+  });
+}
+
+// ---- Forgot password ----
+const fForgot = $('form[data-auth="forgot"]');
+fForgot?.addEventListener('submit', async (e) => {
+  e.preventDefault(); clear(fForgot);
+  const email = fForgot.elements.email.value.trim(); if (!email) return fail(fForgot, 'Please enter your email.');
+  busy(fForgot, true);
+  try {
+    const sb = await client();
+    const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + path('/reset-password') });
+    if (error && /rate|seconds/i.test(error.message)) throw error;
+    show(fForgot, false); show($('[data-auth-done]'));   // generic answer: never reveals whether the email exists
+  } catch (err) { fail(fForgot, nice(err)); busy(fForgot, false); }
+});
+
+// ---- Reset password (landing page of the email link) ----
+const fReset = $('form[data-auth="reset"]');
+if (fReset) {
+  const bad = $('[data-auth-invalid]');
+  let ready = false;
+  const ok = () => { ready = true; show(bad, false); show(fReset); };
+  client().then((sb) => {
+    sb.auth.onAuthStateChange((ev) => { if (ev === 'PASSWORD_RECOVERY') ok(); });
+    if (/type=recovery/.test(HASH)) sb.auth.getSession().then(({ data }) => { if (data?.session) ok(); });
+    setTimeout(() => { if (!ready) show(bad); }, 4000);
+  }).catch((err) => { show(bad, false); show(fReset); fail(fReset, nice(err)); });
+  fReset.addEventListener('submit', async (e) => {
+    e.preventDefault(); clear(fReset);
+    const d = Object.fromEntries(new FormData(fReset));
+    if (d.password.length < 8) return fail(fReset, 'Password must be at least 8 characters.');
+    if (d.password !== d.confirm_password) return fail(fReset, 'The two passwords do not match.');
+    busy(fReset, true);
+    try {
+      const sb = await client();
+      const { error } = await sb.auth.updateUser({ password: d.password });
+      if (error) throw error;
+      flag(true); location.href = path('/account');
+    } catch (err) { fail(fReset, nice(err)); busy(fReset, false); }
+  });
+}
+
+// ---- My account ----
+const account = $('[data-auth="account"]');
+if (account) (async () => {
+  const toSignin = () => location.replace(path('/signin') + '?next=' + encodeURIComponent(path('/account')));
+  let sb, session;
+  try { sb = await client(); session = (await sb.auth.getSession()).data.session; } catch (err) { return toSignin(); }
+  if (!session) { flag(false); return toSignin(); }
+  const uid = session.user.id;
+  const form = $('form[data-auth="profile"]'), F = ['first_name', 'last_name', 'phone', 'company', 'address', 'city', 'postal_code', 'country'];
+  form.elements.email.value = session.user.email || '';
+  show($('[data-auth-wait]'), false); show(account);
+  const { data: p, error: pe } = await sb.from('profiles').select(F.join(',')).eq('id', uid).maybeSingle();
+  if (pe) fail(form, 'Could not load your details. Please refresh the page.');
+  const meta = session.user.user_metadata || {};
+  F.forEach((k) => { form.elements[k].value = (p && p[k]) || (k === 'first_name' || k === 'last_name' ? meta[k] || '' : ''); });
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault(); clear(form); show($('[data-auth-saved]'), false); busy(form, true);
+    const row = Object.fromEntries(F.map((k) => [k, form.elements[k].value.trim() || null]));
+    const { error } = await sb.from('profiles').update(row).eq('id', uid);
+    busy(form, false);
+    if (error) return fail(form, 'Could not save. Please try again.');
+    show($('[data-auth-saved]'));
+  });
+  const { data: q, error: qe } = await sb.from('quotes').select('id,product,qty,status,created_at').order('created_at', { ascending: false }).limit(100);
+  if (qe) return show($('[data-quotes-empty]'));
+  if (!q.length) return show($('[data-quotes-empty]'));
+  const tb = $('[data-quotes]');
+  q.forEach((r) => {
+    const tr = document.createElement('tr');
+    [new Date(r.created_at).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }), r.product, String(r.qty), r.status]
+      .forEach((t) => { const td = document.createElement('td'); td.textContent = t; tr.appendChild(td); });   // textContent: never innerHTML
+    tb.appendChild(tr);
+  });
+  show($('[data-quotes-wrap]'));
+})();
+
+// ---- Get Quote: prefill + also save to Supabase when logged in (the Netlify Form keeps working either way) ----
+const fQuote = $('form[name="quote"]');
+if (fQuote && hasSession()) (async () => {
+  let sb, session;
+  try { sb = await client(); session = (await sb.auth.getSession()).data.session; } catch (err) { return; }
+  if (!session) { flag(false); return; }
+  const uid = session.user.id;
+  const { data: p } = await sb.from('profiles').select('first_name,last_name,phone,company,address,city,postal_code,country').eq('id', uid).maybeSingle();
+  const fill = { first_name: p?.first_name, last_name: p?.last_name, email: session.user.email, phone_number: p?.phone, company_name: p?.company, address: p?.address, city: p?.city, postal_code: p?.postal_code, country: p?.country };
+  Object.entries(fill).forEach(([k, v]) => { const el = fQuote.elements[k]; if (el && v && !el.value) el.value = v; });
+  let sent = false;
+  fQuote.addEventListener('submit', async (e) => {
+    if (sent) return;
+    e.preventDefault(); sent = true;
+    const row = { product: fQuote.elements.product_name.value.trim().slice(0, 300), qty: parseInt(fQuote.elements.quantity.value, 10), message: fQuote.elements.message.value.slice(0, 4000) };
+    try { await Promise.race([sb.from('quotes').insert(row), new Promise((r) => setTimeout(r, 4000))]); } catch (err) {}   // never blocks the real form
+    fQuote.submit();   // native submit -> Netlify Form -> admin email
+  });
+})();
