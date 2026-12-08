@@ -567,3 +567,29 @@ body [class*="StyledListItemTopBar"] [class*="NestedObjectLabel"], body [class*=
 
 /* 11.6 Preview: eye / scroll buttons sit below the "browser bar" instead of on top of it */
 body [class*="EditorContainer"] [class*="ViewControls"] { top: 68px !important; right: 28px !important; }
+
+/* =====================================================================================================
+   12. EDITOR FIXES, round 2
+   ===================================================================================================== */
+
+/* 12.1 Object widget: label once. The script in index.html sets data-vw-dup on the outer label when the header bar shows it */
+body [class*="FieldLabel"][data-vw-dup] { display: none !important; }
+
+/* 12.2 Image widget: only the dashed area. No solid border on any wrapper around it, empty elements inside it are hidden */
+body [class*="ControlContainer"] *:has(> div:has(> [class*="FileWidgetButton"])):not([class*="ControlContainer"]):not([class*="ControlPaneContainer"]) { border: 0 !important; box-shadow: none !important; background: none !important; padding: 0 !important; }
+body [class*="ControlContainer"] div:has(> [class*="FileWidgetButton"]) > :empty,
+body [class*="ControlContainer"] div:has(> [class*="FileWidgetButton"]) > div:not(:has(img, button, input, a, svg, [class*="ImageWrapper"])) { display: none !important; }
+body [class*="ImageWrapper"] ~ :not(button):not([class*="FileWidgetButton"]):not(:has(button)) { display: none !important; }
+
+/* 12.3 Toolbar: entry "View page ↗" is a text button (the header keeps its own "View live site ↗") */
+body [class*="PreviewButtonContainer"] a { width: auto !important; height: 38px; padding: 0 14px !important; }
+body [class*="PreviewButtonContainer"] a::after { content: "View page \2197"; font-size: 13px; font-weight: 600; white-space: nowrap; }
+
+/* 12.4 List items (e.g. search suggestions): one compact ~44px row = drag handle, bold value, remove X */
+body [class*="StyledListItemTopBar"] {
+  display: flex !important; align-items: center; gap: 8px; height: 44px; min-height: 44px; padding: 0 8px !important; border-radius: 11px !important; box-sizing: border-box;
+}
+body [class*="StyledListItemTopBar"] [class*="NestedObjectLabel"], body [class*="StyledListItemTopBar"] [class*="ObjectLabel"], body [class*="StyledListItemTopBar"] > span {
+  flex: 1 1 auto; min-width: 0; margin: 0; padding: 0; font-weight: 700 !important; color: var(--ed-text) !important; line-height: 44px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+body [class*="StyledListItemTopBar"] [class*="TopBarButton"], body [class*="StyledListItemTopBar"] [class*="DragIconContainer"] { flex: 0 0 auto; align-self: center; }

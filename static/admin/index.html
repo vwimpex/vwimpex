@@ -70,7 +70,7 @@
             var box = bar.closest('[class*="ControlContainer"]');
             var lab = box && box.querySelector('[class*="FieldLabel"]');
             var txt = lab && lab.firstChild && lab.firstChild.textContent.trim();
-            if (txt) bar.setAttribute('data-vw-label', txt);
+            if (txt) { bar.setAttribute('data-vw-label', txt); lab.setAttribute('data-vw-dup', '1'); }
           });
         } catch (e) {}
         busy = false;
