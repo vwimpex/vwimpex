@@ -163,6 +163,7 @@ if not only:
     for f in _g2.glob(site + '/content/brand/*.md'):
         if f.endswith('_index.md'): continue
         fm = yaml.safe_load(open(f).read().split('---')[1])
+        if fm.get('draft'): continue   # hidden brand: no page / product list
         bmap[norm(fm['title'])] = fm.get('slug') or os.path.basename(f)[:-3]
     lists = collections.defaultdict(list)
     for items in out.values():
@@ -203,7 +204,9 @@ if not only:
     brands_meta = []
     for f in sorted(_g2.glob(site + '/content/brand/*.md')):
         if f.endswith('_index.md'): continue
-        fm = yaml.safe_load(open(f).read().split('---')[1]); sl_ = fm.get('slug') or os.path.basename(f)[:-3]
+        fm = yaml.safe_load(open(f).read().split('---')[1])
+        if fm.get('draft'): continue   # hidden brand: not in the search suggestions
+        sl_ = fm.get('slug') or os.path.basename(f)[:-3]
         brands_meta.append([fm['title'], sl_, len(lists.get(sl_, []))])
     cats_meta = [[c['name'], f"/products/category/{c['slug']}", ''] for c in cats] + \
                 [[s_.get('heading') or s_['name'], f"/products/category/{c['slug']}/{s_['slug']}", c['name']] for c in cats for s_ in c['subcategories']]

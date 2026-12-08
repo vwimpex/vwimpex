@@ -108,7 +108,9 @@ for f in glob.glob(SITE + '/data/categories/*.yaml'):
 brandsrc = {}
 for f in glob.glob(SITE + '/content/brand/*.md'):
     if f.endswith('_index.md'): continue
-    fm = yaml.safe_load(open(f).read().split('---')[1]); brandsrc[fm.get('slug') or os.path.basename(f)[:-3]] = (norm(fm['title']), file_date(os.path.relpath(f, SITE)))
+    fm = yaml.safe_load(open(f).read().split('---')[1])
+    if fm.get('draft'): continue   # hidden brand: no page, not in the sitemap
+    brandsrc[fm.get('slug') or os.path.basename(f)[:-3]] = (norm(fm['title']), file_date(os.path.relpath(f, SITE)))
 def walk():
     for root, dirs, fs in os.walk(out):
         rel = os.path.relpath(root, out)

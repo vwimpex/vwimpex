@@ -831,6 +831,12 @@ collections:
     name: body
     widget: markdown
     required: false
+  - label: Hide this brand
+    name: draft
+    widget: boolean
+    default: false
+    required: false
+    hint: 'Hidden brands get no /brand/<slug> page and are left out of the brands list, sitemap and search. Product pages show the brand name as plain text.'
 - name: products
   label: Catalog · Products (added / edited)
   folder: content/product
