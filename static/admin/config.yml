@@ -18,9 +18,14 @@ slug:
   sanitize_replacement: '-'
 collections:
 - name: pages
-  label: Pages
+  label: Manage Pages
+  label_singular: Page
+  description: 'Texts, images and Google (SEO) details of the main website pages: Home, About, Contact, legal pages and more.'
+  editor:
+    preview: true
   files:
   - name: home
+    preview_path: '/'
     label: Home page
     file: content/_index.md
     fields:
@@ -180,6 +185,7 @@ collections:
         name: primaryButton
         widget: string
   - name: about
+    preview_path: 'about-us'
     label: About Us
     file: content/about-us.md
     fields:
@@ -210,6 +216,7 @@ collections:
       widget: markdown
       required: false
   - name: brands
+    preview_path: 'brands'
     label: Brands list page (intro)
     file: content/brands.md
     fields:
@@ -236,6 +243,7 @@ collections:
       widget: hidden
       default: brands
   - name: contact
+    preview_path: 'contact-us'
     label: Contact Us
     file: content/contact-us.md
     fields:
@@ -262,6 +270,7 @@ collections:
       widget: hidden
       default: contact
   - name: quote
+    preview_path: 'getQuote'
     label: Get a Quote
     file: content/getQuote.md
     fields:
@@ -288,6 +297,7 @@ collections:
       widget: hidden
       default: quote
   - name: signin
+    preview_path: 'signin'
     label: Sign In
     file: content/signin.md
     fields:
@@ -303,6 +313,7 @@ collections:
       widget: hidden
       default: signin
   - name: signup
+    preview_path: 'signup'
     label: Sign Up
     file: content/signup.md
     fields:
@@ -318,6 +329,7 @@ collections:
       widget: hidden
       default: signup
   - name: thanks
+    preview_path: 'thank-you'
     label: Thank you (after form)
     file: content/thank-you.md
     fields:
@@ -340,6 +352,7 @@ collections:
       widget: markdown
       required: false
   - name: terms
+    preview_path: 'terms-and-condition'
     label: Terms and Conditions
     file: content/terms-and-condition.md
     fields:
@@ -374,6 +387,7 @@ collections:
       widget: markdown
       required: false
   - name: privacy
+    preview_path: 'privacy-policy'
     label: Privacy Policy
     file: content/privacy-policy.md
     fields:
@@ -408,6 +422,7 @@ collections:
       widget: markdown
       required: false
   - name: returns
+    preview_path: 'return-policy'
     label: Return Policy
     file: content/return-policy.md
     fields:
@@ -442,6 +457,7 @@ collections:
       widget: markdown
       required: false
   - name: cookies
+    preview_path: 'cookies-policy'
     label: Cookies Policy
     file: content/cookies-policy.md
     fields:
@@ -476,6 +492,7 @@ collections:
       widget: markdown
       required: false
   - name: search
+    preview_path: 'search'
     label: Search page
     file: content/search.md
     fields:
@@ -502,7 +519,11 @@ collections:
       widget: hidden
       default: search
 - name: blocks
-  label: Shared sections
+  label: Shared Sections
+  label_singular: Shared Section
+  description: 'Sections reused on several pages: features, stats, values, benefits and specialities. Change them once, they update everywhere.'
+  editor:
+    preview: false
   files:
   - name: content
     label: Features, stats, values, benefits, specialities
@@ -689,11 +710,16 @@ collections:
         value_field: slug
         display_fields: [title]
 - name: categories
-  label: Catalog · Categories
+  label: Manage Categories
+  label_singular: Category
+  description: 'Product categories and sub-categories: names, images, descriptions and the order they appear on the site.'
   folder: data/categories
   extension: yaml
   format: yaml
   create: true
+  preview_path: 'products/category/{{slug}}'
+  editor:
+    preview: true
   identifier_field: name
   slug: '{{fields.slug}}'
   summary: '{{name}}'
@@ -704,6 +730,7 @@ collections:
   - label: Category name
     name: name
     widget: string
+    hint: 'Category name shown on the site, e.g. Ball Bearings.'
   - label: URL slug
     name: slug
     widget: string
@@ -714,10 +741,13 @@ collections:
   - label: Menu order
     name: weight
     widget: number
+    hint: 'Sort order in menus and on the home page: smaller numbers come first (10, 20, 30 ...).'
+    min: 0
     value_type: int
   - label: Icon
     name: icon
     widget: select
+    hint: 'Icon shown on the category card and menu.'
     options:
     - arrow
     - award
@@ -760,17 +790,21 @@ collections:
   - label: Short text (home card)
     name: blurb
     widget: string
+    hint: 'One short sentence for the home-page card.'
   - label: Description (category page)
     name: description
     widget: text
+    hint: 'Intro text on the category page (also used by Google). 1-3 sentences.'
     required: false
   - label: Image
     name: image
     widget: image
+    hint: 'Optional photo. If empty, the icon above is shown.'
     required: false
   - label: Sub-categories
     name: subcategories
     widget: list
+    hint: 'Each sub-category gets its own page: /products/category/<category>/<slug>. Click a row to open it.'
     fields:
     - label: Name
       name: name
@@ -794,16 +828,29 @@ collections:
     summary: '{{fields.name}}'
     collapsed: true
 - name: brands
-  label: Catalog · Brands
+  label: Manage Brands
+  label_singular: Brand
+  description: 'Brand pages and logos. Tick "Hide this brand" to take a brand off the website.'
   folder: content/brand
   create: true
+  preview_path: 'brand/{{slug}}'
+  editor:
+    preview: true
   slug: '{{fields.slug}}'
   filter:
     field: entry_type
     value: brand
-  summary: '{{title}}'
+  summary: "{{title}} {{draft | ternary('· Hidden', '')}}"
   sortable_fields:
   - title
+  view_filters:
+  - label: Hidden
+    field: draft
+    pattern: 'true'
+  view_groups:
+  - label: First letter
+    field: title
+    pattern: '^.'
   fields:
   - label: Entry type
     name: entry_type
@@ -812,25 +859,35 @@ collections:
   - label: Brand name
     name: title
     widget: string
+    hint: 'Brand name as shown on the site, e.g. SKF. Products link to this brand by this exact name.'
+    pattern:
+    - '^\S(.*\S)?$'
+    - 'No spaces at the start or end'
   - label: URL slug
     name: slug
     widget: string
-    hint: 'URL: /brand/<slug>. Do not change for existing brands.'
+    hint: 'Web address: /brand/<slug>, e.g. skf-bearings. Lowercase letters, numbers and hyphens only. Do not change for an existing brand (links and Google would break).'
     pattern:
     - ^[a-z0-9-]+$
     - lowercase letters, numbers and - only
   - label: Logo
     name: logo
     widget: image
-    required: false
-  - label: Meta description (Google)
-    name: description
-    widget: text
+    hint: 'Optional. Wide PNG/WebP logo, about 300×150 px on a transparent or white background. If empty, the brand initials are shown.'
     required: false
   - label: Brand description
     name: body
     widget: markdown
+    hint: 'Text shown on the brand page: who the brand is and what you supply. Optional.'
     required: false
+  - label: Google description (SEO)
+    name: description
+    widget: text
+    required: false
+    hint: 'Optional. One or two sentences (up to about 160 characters) shown in Google search results.'
+    pattern:
+    - '^[\s\S]{0,320}$'
+    - 'Please keep it under 320 characters'
   - label: Hide this brand
     name: draft
     widget: boolean
@@ -838,17 +895,30 @@ collections:
     required: false
     hint: 'Hidden brands get no /brand/<slug> page and are left out of the brands list, sitemap and search. Product pages show the brand name as plain text.'
 - name: products
-  label: Catalog · Products (added / edited)
+  label: Manage Products
+  label_singular: Product
   folder: content/product
   create: true
+  preview_path: 'product/{{slug}}'
+  editor:
+    preview: true
   slug: '{{fields.slug}}'
   filter:
     field: entry_type
     value: product
-  summary: '{{title}}  ·  {{cat}}'
+  summary: "{{title}}  ·  {{cat}} {{draft | ternary('· Hidden', '')}}"
   sortable_fields:
   - title
   - brand
+  view_filters:
+  - label: Hidden
+    field: draft
+    pattern: 'true'
+  view_groups:
+  - label: Brand
+    field: brand
+  - label: Category
+    field: cat
   description: 'New products, and existing products you edit. To edit an existing product, open it on the website and click "Edit this product in CMS" (visible after you have opened /admin once in this
     browser). Bulk changes: use the Excel import (see README).'
   fields:
@@ -859,137 +929,166 @@ collections:
   - label: Product title
     name: title
     widget: string
-    hint: Usually "BRAND - PART NUMBER", e.g. SKF - 6205-2RS
+    hint: 'Usually "BRAND - PART NUMBER", e.g. SKF - 6205-2RS. Used on the product list and in Google.'
   - label: URL slug
     name: slug
     widget: string
-    hint: 'URL: /product/<slug>. Keep the old value when editing an existing product.'
+    hint: 'Web address: /product/<slug>, e.g. skf-ball-bearings-6205-2rs. Do not change for an existing product.'
     pattern:
     - ^[a-z0-9-]+$
     - lowercase letters, numbers and - only
   - label: Brand
     name: brand
-    widget: string
+    widget: relation
+    collection: brands
+    search_fields: [title]
+    value_field: title
+    display_fields: [title]
+    hint: 'Start typing to search. The brand must exist under Manage Brands - add it there first if it is missing.'
   - label: Part number
     name: part
     widget: string
+    hint: 'Exact part number as printed on the bearing, e.g. 6205-2RS.'
+    pattern:
+    - '^\S(.*\S)?$'
+    - 'No spaces at the start or end'
   - label: Category
     name: cat
-    widget: select
-    options:
-    - label: Ball Bearings
-      value: ball-bearings
-    - label: Roller Bearings
-      value: roller-bearings
-    - label: Special Bearings
-      value: special-bearings
-    - label: Housings
-      value: housings
-    - label: Linear Bearings
-      value: linear-bearings
-    - label: Seals & Snap Rings
-      value: sealssnap-rings
-    - label: Thrust Bearings
-      value: thrust-bearings
-    - label: Couplings
-      value: couplings
-    - label: Clutch and Brakes
-      value: clutch-and-brakes
-    - label: Parts for Bearings
-      value: parts-for-bearings
-    - label: Tools for Bearings
-      value: tools-for-bearings
-    - label: Power Transmission
-      value: power-transmission
-    - label: Clamping Element
-      value: clamping-element
-    - label: Gearbox
-      value: gearbox
-    - label: Skate Bearings & Accessories
-      value: roller-and-inline-skates-accessories
-    - label: Bearing Accessories
-      value: bearing-accessories
+    widget: relation
+    collection: categories
+    search_fields: [name]
+    value_field: slug
+    display_fields: [name]
+    hint: 'Start typing to search the product categories (Manage Categories).'
   - label: Sub-category slug
     name: sub
     widget: string
+    hint: 'Optional. Sub-category slug, e.g. ceramic-bearing. Find it under Manage Categories: open the category, then Sub-categories, then "URL slug". Leave empty if there is none.'
+    pattern:
+    - '^[a-z0-9-]+$'
+    - 'Lowercase letters, numbers and - only'
     required: false
-    hint: e.g. ceramic-bearing – see Catalog · Categories
   - label: Product type (shown on page)
     name: subName
     widget: string
+    hint: 'Optional. Product type shown on the page, e.g. Deep Groove Ball Bearing.'
     required: false
   - label: Price (INR, excl. GST) – leave empty for "Get a Quote"
     name: price
     widget: number
+    hint: 'Optional. Number only, in INR without GST, e.g. 1185. Leave empty to show "Get a Quote".'
+    min: 0
     value_type: float
     required: false
   - label: Inner diameter (e.g. 25 mm)
     name: di
     widget: string
+    hint: 'Optional. Bore (inner diameter), e.g. 25 mm.'
+    pattern:
+    - '^[0-9][0-9.,/ ±()]*( ?[A-Za-z"]+)?$'
+    - 'Start with a number, e.g. 25 mm'
     required: false
   - label: Outer diameter (e.g. 52 mm)
     name: do
     widget: string
+    hint: 'Optional. Outer diameter, e.g. 52 mm.'
+    pattern:
+    - '^[0-9][0-9.,/ ±()]*( ?[A-Za-z"]+)?$'
+    - 'Start with a number, e.g. 25 mm'
     required: false
   - label: Width (e.g. 15 mm)
     name: w
     widget: string
+    hint: 'Optional. Width, e.g. 15 mm.'
+    pattern:
+    - '^[0-9][0-9.,/ ±()]*( ?[A-Za-z"]+)?$'
+    - 'Start with a number, e.g. 25 mm'
     required: false
   - label: Length
     name: l
     widget: string
+    hint: 'Optional. Length, e.g. 120 mm.'
+    pattern:
+    - '^[0-9][0-9.,/ ±()]*( ?[A-Za-z"]+)?$'
+    - 'Start with a number, e.g. 25 mm'
     required: false
   - label: Weight (kg)
     name: kg
     widget: string
+    hint: 'Optional. Number only, in kg, e.g. 0.13.'
+    pattern:
+    - '^[0-9]*\.?[0-9]+(e-?[0-9]+)?$'
+    - 'Numbers only, e.g. 0.13'
     required: false
   - label: Bore
     name: bore
     widget: string
+    hint: 'Optional. Bore type, e.g. STRAIGHT or TAPERED.'
     required: false
   - label: Cage
     name: cage
     widget: string
+    hint: 'Optional. Cage material, e.g. STEEL, BRASS, POLYAMIDE.'
     required: false
   - label: Seal
     name: seal
     widget: string
+    hint: 'Optional. e.g. 2RS (rubber seals), ZZ (metal shields), NO.'
     required: false
   - label: Lubrication
     name: lub
     widget: string
+    hint: 'Optional. Lubrication, e.g. GREASE or NO.'
     required: false
   - label: Minimum order qty
     name: moq
     widget: string
+    hint: 'Optional. Minimum order quantity, whole number, e.g. 1.'
+    pattern:
+    - '^[0-9]+$'
+    - 'Whole numbers only'
+    default: '1'
     required: false
   - label: HSN code
     name: hsn
     widget: string
+    hint: 'Optional. 4 to 8 digit HSN code for the GST invoice, e.g. 84821010.'
+    pattern:
+    - '^[0-9]{4,8}$'
+    - '4 to 8 digits only'
     required: false
   - label: Image
     name: img
     widget: image
+    hint: 'Optional. Product photo, square, at least 600×600 px. If empty, a bearing illustration is shown.'
     required: false
   - label: Datasheet PDF
     name: pdf
     widget: file
+    hint: 'Optional. Datasheet / catalogue page as PDF.'
     required: false
   - label: Description
     name: desc
     widget: text
+    hint: 'Optional. Short description shown on the product page and used by Google.'
     required: false
   - label: Technical details
     name: tech
     widget: text
+    hint: 'Optional. Extra technical details, one line per item.'
     required: false
   - label: Hide this product
     name: draft
     widget: boolean
     default: false
     required: false
+    hint: 'Tick to hide this product from the website (the page is not built).'
 - name: settings
   label: Settings
+  label_singular: Setting
+  description: 'Phone, email, offices and the website menus.'
+  editor:
+    preview: false
   files:
   - name: site
     label: Site settings (phone, email, offices)

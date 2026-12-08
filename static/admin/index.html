@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <title>VW Impex | Content Manager</title>
+  <!-- VW Impex branding for the admin UI (blocks are commented in the file) -->
+  <link rel="stylesheet" href="/admin/admin.css">
   <!-- Login: Netlify Identity (invite editors in Netlify → Site → Identity) -->
   <script src="https://identity.netlify.com/v1/netlify-identity-widget.js"></script>
 </head>
@@ -12,8 +14,47 @@
   <script>
     // Marks this browser as an editor so "Edit in CMS" links show on the live site
     try { localStorage.setItem('vw-editor', '1'); } catch (e) {}
+
+    // Dashboard = first screen: opens once per browser session when /admin/ is opened without a #route
+    // (invite / password-reset / "Edit in CMS" links carry a hash, so they are not redirected).
+    try {
+      if (!location.hash && !sessionStorage.getItem('vw-dash-seen')) {
+        sessionStorage.setItem('vw-dash-seen', '1');
+        location.replace('/admin/dashboard.html');
+      }
+    } catch (e) {}
+
+    // Decap 3.16.3 has no registerAdditionalLink, so add a "Dashboard" tab to the header menu (before "Contents",
+    // after the logo) and a Dashboard link with an icon at the top of the sidebar.
+    // Decap re-renders now and then; the observer puts the link back when it is missing.
+    (function () {
+      var ICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>';
+      function add(listSel) {
+        var ul = document.querySelector(listSel);
+        if (!ul || ul.querySelector('[data-vw-dash]')) return;
+        var first = ul.querySelector('li');                  // header: the "Contents" tab; sidebar: the first collection
+        var a0 = first && first.querySelector('a');
+        if (!a0) return;
+        var li = first.cloneNode(true);                      // copy the look of an existing item
+        li.setAttribute('data-vw-dash', '1');
+        var a = li.querySelector('a');
+        a.setAttribute('href', '/admin/dashboard.html');
+        a.classList.remove('sidebar-active', 'header-link-active', 'active');
+        var icon = a.firstElementChild;                      // keep Decap's icon wrapper (same size/colour as the other items)
+        while (a.lastChild && a.lastChild !== icon) a.removeChild(a.lastChild);
+        if (icon) icon.innerHTML = ICON; else a.insertAdjacentHTML('afterbegin', ICON);
+        a.appendChild(document.createTextNode('Dashboard'));
+        ul.insertBefore(li, first);                          // before the first tab, so the logo stays at the far left
+      }
+      new MutationObserver(function () {
+        add('[class*="AppHeaderNavList"]');
+        add('[class*="SidebarNavList"]');
+      }).observe(document.documentElement, { childList: true, subtree: true });
+    })();
   </script>
   <!-- Decap CMS (same CMS as the Bionic site). Config: /admin/config.yml -->
   <script src="https://unpkg.com/decap-cms@3.16.3/dist/decap-cms.js"></script>
+  <!-- Live-like previews (Brands, Categories, Products, Pages) + /admin/preview.css (site CSS, published by Hugo) -->
+  <script src="/admin/preview.js"></script>
 </body>
 </html>
