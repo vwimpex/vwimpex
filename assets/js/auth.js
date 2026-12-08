@@ -194,7 +194,10 @@ if (fQuote && hasSession()) (async () => {
     if (sent) return;
     e.preventDefault(); sent = true;
     const row = { product: fQuote.elements.product_name.value.trim().slice(0, 300), qty: parseInt(fQuote.elements.quantity.value, 10), message: fQuote.elements.message.value.slice(0, 4000) };
-    try { await Promise.race([sb.from('quotes').insert(row), new Promise((r) => setTimeout(r, 4000))]); } catch (err) {}   // never blocks the real form
+    try {
+      const res = await Promise.race([sb.from('quotes').insert(row), new Promise((r) => setTimeout(r, 4000))]);
+      if (res?.error) console.warn('Quote not saved to your account:', res.error.message);
+    } catch (err) { console.warn('Quote not saved to your account:', err); }   // never blocks the real form
     fQuote.submit();   // native submit -> Netlify Form -> admin email
   });
 })();
