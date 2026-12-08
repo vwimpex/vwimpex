@@ -65,6 +65,10 @@
             var t = (inp && inp.value || '').trim() || 'New entry';
             if (back.getAttribute('data-vw-title') !== t) back.setAttribute('data-vw-title', t);
           }
+          document.querySelectorAll('[class*="SortableListItem"]').forEach(function (it) {     // expanded list item = its content div has height
+            var c = it.lastElementChild, open = !!(c && c !== it.firstElementChild && c.getBoundingClientRect().height > 0);
+            if (open !== it.hasAttribute('data-vw-open')) { if (open) it.setAttribute('data-vw-open', '1'); else it.removeAttribute('data-vw-open'); }
+          });
           document.querySelectorAll('[class*="TopBarContainer"]:not([data-vw-label])').forEach(function (bar) {
             if (bar.textContent.trim() || bar.querySelector('[class*="AddButton"]')) return;      // list headers already have text / Add button
             var box = bar.closest('[class*="ControlContainer"]');

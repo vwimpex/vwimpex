@@ -593,3 +593,26 @@ body [class*="StyledListItemTopBar"] [class*="NestedObjectLabel"], body [class*=
   flex: 1 1 auto; min-width: 0; margin: 0; padding: 0; font-weight: 700 !important; color: var(--ed-text) !important; line-height: 44px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 body [class*="StyledListItemTopBar"] [class*="TopBarButton"], body [class*="StyledListItemTopBar"] [class*="DragIconContainer"] { flex: 0 0 auto; align-self: center; }
+
+/* =====================================================================================================
+   13. EDITOR FIXES, round 3 (structure taken from DevTools)
+   ===================================================================================================== */
+
+/* 13.1 Image widget: preview height follows the image (was fixed 180px -> empty strip), no checkerboard; no solid border on the widget root
+        (root = the div that carries the input class, parent of ImageWrapper) */
+body [class*="ImageWrapper"] { height: auto !important; min-height: 0 !important; background: none !important; background-image: none !important; background-color: transparent !important; }
+body [class*="ControlContainer"] > div:has([class*="ImageWrapper"]), body [class*="ControlContainer"] div:has(> [class*="ImageWrapper"]):not(:has(> [class*="FileWidgetButton"])),
+body [class*="ControlContainer"] div:has(> div [class*="ImageWrapper"]):not(:has(> [class*="FileWidgetButton"])) {
+  border: 0 !important; padding: 0 !important; background: none !important; box-shadow: none !important;
+}
+/* ...but the dashed area itself stays */
+body [class*="ControlContainer"] div:has(> [class*="FileWidgetButton"]) { border: 1.5px dashed #cbd5e1 !important; padding: 16px !important; background: #fafbfd !important; }
+
+/* 13.2 List item = ONE 44px row: the collapsed summary (NestedObjectLabel) is laid over the top bar between drag handle and X.
+        data-vw-open (set by the script in index.html) = item expanded: the label goes back into normal flow. */
+body [class*="SortableListItem"] { position: relative; }
+body [class*="SortableListItem"]:not([data-vw-open]) > [class*="NestedObjectLabel"] {
+  position: absolute !important; top: 0; left: 44px; right: 88px; height: 44px !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important;
+  display: flex !important; align-items: center; font-weight: 600 !important; pointer-events: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: none !important; border: 0 !important;
+}
+body [class*="SortableListItem"]:not([data-vw-open]) > [class*="NestedObjectLabel"] * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
