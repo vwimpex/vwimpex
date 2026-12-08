@@ -59,11 +59,14 @@ def collect(folder, kind, coll):
 bTotal, bHidden = collect('brand', 'Brand', 'brands')
 pTotal, pHidden = collect('product', 'Product', 'products')
 
-# Pages: the "pages" collection files in the CMS config (only those that exist and are not hidden)
 cfg = yaml.safe_load(open(P('static/admin/config.yml'), encoding='utf-8'))
+# Pages: files of the three page collections in the CMS config (pages = main, pages_forms, pages_legal); skip missing / hidden
 pageCount = 0
+groups = {'main': 0, 'forms': 0, 'legal': 0}
+GROUP = {'pages': 'main', 'pages_forms': 'forms', 'pages_legal': 'legal'}
 for c in cfg.get('collections', []):
-    if c.get('name') != 'pages':
+    g = GROUP.get(c.get('name'))
+    if not g:
         continue
     for e in c.get('files', []):
         f = P(e['file'])
@@ -73,7 +76,8 @@ for c in cfg.get('collections', []):
         if fm.get('draft'):
             continue
         pageCount += 1
-        rows.append({'title': str(fm.get('title') or e['name']), 'type': 'Page', 'date': when(f, fm), 'edit': EDIT % ('pages', e['file'])})
+        groups[g] += 1
+        rows.append({'title': str(fm.get('title') or e['name']), 'type': 'Page', 'date': when(f, fm), 'edit': EDIT % (c['name'], e['name'])})
 
 # catalog products: count the bulk data files one at a time (never all in memory)
 catalog = 0
@@ -91,7 +95,7 @@ stats = {
     'categories': {'total': categories},
     'cmsProducts': {'total': pTotal, 'hidden': pHidden},
     'catalogProducts': {'total': catalog},
-    'pages': {'total': pageCount},
+    'pages': dict(total=pageCount, **groups),
     'hiddenItems': bHidden + pHidden,
     'recent': recent,
 }
