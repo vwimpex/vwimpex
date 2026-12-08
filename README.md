@@ -150,3 +150,7 @@ Supabase's built-in email is for testing only (very low rate limit; may only del
 Own SMTP later: Supabase → Project Settings → Authentication → **SMTP Settings** → enable custom SMTP (host, port, user, password,
 sender). Set SPF/DKIM for the sender domain. No code change.
 Free projects pause after ~1 week of inactivity (sign-in fails until resumed in the dashboard).
+
+### CMS "View live site" / "View Live" URLs
+`static/admin/config.yml` → `site_url` and `display_url` are currently **https://vwimpex.netlify.app** (the new site is only on Netlify; vwimpex.com is still the old PHP site).
+**When the domain moves, set both back to `https://vwimpex.com`.** `site_url` drives the "View Live" button on each entry; `display_url` drives the header link; the dashboard's "View live site" links (`static/admin/dashboard.html`) also contain the Netlify URL.

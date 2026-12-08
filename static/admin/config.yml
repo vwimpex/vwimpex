@@ -6,7 +6,8 @@ backend:
 local_backend: true
 editor:
   preview: false
-site_url: https://vwimpex.com
+# While the site lives on Netlify, "View Live" and the header link point there. At the domain shift set BOTH site_url and display_url back to https://vwimpex.com (see README).
+site_url: https://vwimpex.netlify.app
 display_url: https://vwimpex.netlify.app
 logo_url: /images/uploads/logo.webp
 media_folder: static/images/uploads

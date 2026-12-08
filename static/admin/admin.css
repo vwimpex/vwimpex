@@ -195,14 +195,14 @@ body [class*="CardsGrid"]:has([class*="GridCard"]):not(:has([class*="StyledImage
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px;
 }
 body [class*="GridCard"]:not([class*="GridCardLink"]):not(:has([class*="StyledImage"])) {
-  height: auto; min-height: 90px; overflow: hidden;
+  height: 104px; overflow: hidden;   /* same height for every tile, even with a 2-line title + URL */
 }
 body [class*="GridCard"]:not([class*="GridCardLink"]):not(:has([class*="StyledImage"])):hover {
   background: var(--vw-blue-soft); border-color: var(--vw-blue);
 }
 /* link area: room for the icon on the left, "Edit →" appears bottom-right on hover */
 body [class*="GridCard"]:not(:has([class*="StyledImage"])) [class*="GridCardLink"] {
-  position: relative; display: flex; align-items: center; box-sizing: border-box; min-height: 90px;
+  position: relative; display: flex; align-items: center; box-sizing: border-box; height: 100%; min-height: 90px;
   padding: 18px 18px 18px 70px; background: transparent !important;
 }
 /* small blue document icon (inline SVG data URI) */
@@ -224,26 +224,32 @@ body [class*="GridCard"]:not(:has([class*="StyledImage"])) [class*="CardHeading"
 
 /* 14. List view of the FILE collections (Pages, Shared Sections, Settings): one row per file =
    icon + title on the left, "Edit" pill on the right. The sidebar link of the open collection tells us which one is shown. */
-body:has(:is([href$="/collections/pages"], [href$="/collections/blocks"], [href$="/collections/settings"]).sidebar-active)
+body:has(:is([href$="/collections/pages"], [href$="/collections/pages_forms"], [href$="/collections/pages_legal"], [href$="/collections/blocks"], [href$="/collections/settings"]).sidebar-active)
   [class*="ListCardLink"] { display: flex; align-items: center; gap: 14px; padding: 12px 18px; }
-body:has(:is([href$="/collections/pages"], [href$="/collections/blocks"], [href$="/collections/settings"]).sidebar-active)
+body:has(:is([href$="/collections/pages"], [href$="/collections/pages_forms"], [href$="/collections/pages_legal"], [href$="/collections/blocks"], [href$="/collections/settings"]).sidebar-active)
   [class*="ListCardLink"]::before {
   content: ""; flex: none; width: 34px; height: 34px; border-radius: 9px;
   background: var(--vw-blue-soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232b88c0' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z'/%3E%3Cpath d='M14 3v6h6M8 13h8M8 17h5'/%3E%3C/svg%3E") center / 20px no-repeat;
 }
-body:has(:is([href$="/collections/pages"], [href$="/collections/blocks"], [href$="/collections/settings"]).sidebar-active)
+body:has(:is([href$="/collections/pages"], [href$="/collections/pages_forms"], [href$="/collections/pages_legal"], [href$="/collections/blocks"], [href$="/collections/settings"]).sidebar-active)
   [class*="ListCardLink"] [class*="ListCardTitle"] { flex: 1; margin: 0; font-size: 15px; }
-body:has(:is([href$="/collections/pages"], [href$="/collections/blocks"], [href$="/collections/settings"]).sidebar-active)
+body:has(:is([href$="/collections/pages"], [href$="/collections/pages_forms"], [href$="/collections/pages_legal"], [href$="/collections/blocks"], [href$="/collections/settings"]).sidebar-active)
   [class*="ListCardLink"]::after {
   content: "Edit"; flex: none; background: var(--vw-blue); color: #fff; font-size: 13px; font-weight: 600;
   padding: 5px 18px; border-radius: 999px;
 }
-body:has(:is([href$="/collections/pages"], [href$="/collections/blocks"], [href$="/collections/settings"]).sidebar-active)
+body:has(:is([href$="/collections/pages"], [href$="/collections/pages_forms"], [href$="/collections/pages_legal"], [href$="/collections/blocks"], [href$="/collections/settings"]).sidebar-active)
   [class*="ListCardLink"]:hover::after { background: var(--vw-blue-dark); }
 
 /* 15. Page tiles/rows: short public URL under the title (generated from preview_path in config.yml; re-generate when pages change) */
-body [class*="GridCard"] [class*="CardHeading"]::after, body [class*="ListCardLink"] [class*="ListCardTitle"]::after {
+/* Decap makes the title a flex row (title left, anything else right): switch to a column so the URL sits on its own line under the title.
+   Long titles wrap onto a second line; the URL is one line with an ellipsis. Scoped to page entries (links into pages / pages_forms / pages_legal). */
+body a[href*="/collections/pages"] [class*="CardHeading"], body a[href*="/collections/pages"] [class*="ListCardTitle"] {
+  display: flex !important; flex-direction: column; justify-content: center; align-items: stretch; min-width: 0; line-height: 1.3;
+}
+body a[href*="/collections/pages"] [class*="CardHeading"]::after, body a[href*="/collections/pages"] [class*="ListCardTitle"]::after {
   display: block; margin-top: 3px; font: 500 12px/1.3 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--vw-muted, #64767e);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
 }
 body a[href$="/collections/pages/entries/home"] [class*="CardHeading"]::after, body a[href$="/collections/pages/entries/home"] [class*="ListCardTitle"]::after { content: "/"; }
 body a[href$="/collections/pages/entries/about"] [class*="CardHeading"]::after, body a[href$="/collections/pages/entries/about"] [class*="ListCardTitle"]::after { content: "/about-us"; }
