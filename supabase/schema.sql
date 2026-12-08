@@ -5,6 +5,7 @@
 create table public.profiles (
   id          uuid primary key references auth.users(id) on delete cascade,
   first_name  text, last_name text, phone text, company text,
+  company_registration_number text,
   address     text, city text, postal_code text, country text,
   created_at  timestamptz not null default now(),
   updated_at  timestamptz not null default now()
@@ -43,7 +44,7 @@ create trigger profiles_touch before update on public.profiles
 -- ===== privileges: nothing for anonymous visitors =====
 revoke all on public.profiles, public.quotes from anon;
 revoke all on public.profiles, public.quotes from authenticated;
-grant select, update on public.profiles to authenticated;
+grant select, insert, update on public.profiles to authenticated;
 grant select, insert on public.quotes   to authenticated;   -- no update/delete: status is changed by admins only (service role)
 
 -- ===== Row Level Security =====
@@ -52,6 +53,8 @@ alter table public.quotes   enable row level security;
 
 create policy "profiles read own"   on public.profiles for select to authenticated
   using (id = (select auth.uid()));
+create policy "profiles insert own" on public.profiles for insert to authenticated
+  with check (id = (select auth.uid()));
 create policy "profiles update own" on public.profiles for update to authenticated
   using (id = (select auth.uid())) with check (id = (select auth.uid()));
 

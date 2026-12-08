@@ -11,6 +11,9 @@ const home = () => (document.querySelector('.logo')?.getAttribute('href') || '/'
 const path = (p) => home().replace(/\/$/, '') + p;
 const HASH = location.hash;   // captured before supabase-js clears it (recovery / confirmation tokens)
 
+// quote-form field name -> profiles column
+const QMAP = { first_name: 'first_name', last_name: 'last_name', phone_number: 'phone', company_name: 'company', company_registration_number: 'company_registration_number', address: 'address', city: 'city', postal_code: 'postal_code', country: 'country' };
+
 let clientP;
 function client() {
   if (clientP) return clientP;
@@ -151,19 +154,20 @@ if (account) (async () => {
   try { sb = await client(); session = (await sb.auth.getSession()).data.session; } catch (err) { return toSignin(); }
   if (!session) { flag(false); return toSignin(); }
   const uid = session.user.id;
-  const form = $('form[data-auth="profile"]'), F = ['first_name', 'last_name', 'phone', 'company', 'address', 'city', 'postal_code', 'country'];
+  const form = $('form[data-auth="profile"]'), F = ['first_name', 'last_name', 'phone', 'company', 'company_registration_number', 'address', 'city', 'postal_code', 'country'];
   form.elements.email.value = session.user.email || '';
   show($('[data-auth-wait]'), false); show(account);
   const { data: p, error: pe } = await sb.from('profiles').select(F.join(',')).eq('id', uid).maybeSingle();
-  if (pe) fail(form, 'Could not load your details. Please refresh the page.');
+  if (pe) { console.error('profiles select failed:', pe); fail(form, 'Could not load your details. Please refresh the page.'); }
   const meta = session.user.user_metadata || {};
   F.forEach((k) => { form.elements[k].value = (p && p[k]) || (k === 'first_name' || k === 'last_name' ? meta[k] || '' : ''); });
   form.addEventListener('submit', async (e) => {
     e.preventDefault(); clear(form); show($('[data-auth-saved]'), false); busy(form, true);
     const row = Object.fromEntries(F.map((k) => [k, form.elements[k].value.trim() || null]));
-    const { error } = await sb.from('profiles').update(row).eq('id', uid);
+    // upsert: also creates the row if the profile was never created (e.g. signed up before the trigger existed). Returns the saved row so a silent 0-row update is detected.
+    const { data, error } = await sb.from('profiles').upsert({ id: uid, ...row }, { onConflict: 'id' }).select('id');
     busy(form, false);
-    if (error) return fail(form, 'Could not save. Please try again.');
+    if (error || !data || !data.length) { console.error('profiles save failed:', error || 'no row saved'); return fail(form, 'Could not save your details. Please try again, or contact us if it keeps failing.'); }
     show($('[data-auth-saved]'));
   });
   const { data: q, error: qe } = await sb.from('quotes').select('id,product,qty,status,created_at').order('created_at', { ascending: false }).limit(100);
@@ -186,18 +190,21 @@ if (fQuote && hasSession()) (async () => {
   try { sb = await client(); session = (await sb.auth.getSession()).data.session; } catch (err) { return; }
   if (!session) { flag(false); return; }
   const uid = session.user.id;
-  const { data: p } = await sb.from('profiles').select('first_name,last_name,phone,company,address,city,postal_code,country').eq('id', uid).maybeSingle();
-  const fill = { first_name: p?.first_name, last_name: p?.last_name, email: session.user.email, phone_number: p?.phone, company_name: p?.company, address: p?.address, city: p?.city, postal_code: p?.postal_code, country: p?.country };
-  Object.entries(fill).forEach(([k, v]) => { const el = fQuote.elements[k]; if (el && v && !el.value) el.value = v; });
+  const { data: p, error: pe } = await sb.from('profiles').select(Object.values(QMAP).join(',')).eq('id', uid).maybeSingle();
+  if (pe) console.warn('profile prefill failed:', pe.message);
+  Object.entries(QMAP).forEach(([f, col]) => { const el = fQuote.elements[f]; if (el && p?.[col] && !el.value) el.value = p[col]; });
+  const em = fQuote.elements.email; if (em && !em.value) em.value = session.user.email || '';
   let sent = false;
   fQuote.addEventListener('submit', async (e) => {
     if (sent) return;
     e.preventDefault(); sent = true;
     const row = { product: fQuote.elements.product_name.value.trim().slice(0, 300), qty: parseInt(fQuote.elements.quantity.value, 10), message: fQuote.elements.message.value.slice(0, 4000) };
-    try {
-      const res = await Promise.race([sb.from('quotes').insert(row), new Promise((r) => setTimeout(r, 4000))]);
-      if (res?.error) console.warn('Quote not saved to your account:', res.error.message);
-    } catch (err) { console.warn('Quote not saved to your account:', err); }   // never blocks the real form
+    // fill ONLY the profile fields that are still empty (never overwrite what the customer saved in My account)
+    const patch = {};
+    Object.entries(QMAP).forEach(([f, col]) => { const v = (fQuote.elements[f]?.value || '').trim(); if (v && !(p && p[col])) patch[col] = v.slice(0, 300); });
+    const jobs = [sb.from('quotes').insert(row).then((r) => { if (r.error) console.warn('Quote not saved to your account:', r.error.message); })];
+    if (Object.keys(patch).length) jobs.push(sb.from('profiles').upsert({ id: uid, ...patch }, { onConflict: 'id' }).then((r) => { if (r.error) console.warn('Profile not updated:', r.error.message); }));
+    try { await Promise.race([Promise.all(jobs), new Promise((r) => setTimeout(r, 4000))]); } catch (err) { console.warn('Supabase save failed:', err); }   // never blocks the real form
     fQuote.submit();   // native submit -> Netlify Form -> admin email
   });
 })();

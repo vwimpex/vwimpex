@@ -128,7 +128,7 @@ loads `supabase-js` from the jsDelivr CDN, pinned + integrity hash, only when a 
 visitor is logged in, also inserts a row into `quotes`. Customers can read/insert only their own rows (RLS); they cannot change a quote's status.
 
 ### One-time setup
-1. Supabase → new project → **SQL Editor** → run `supabase/schema.sql`.
+1. Supabase → new project → **SQL Editor** → run `supabase/schema.sql`. Existing project from an earlier version: run `supabase/migrations/002_profile_upsert.sql` instead/as well (adds the company-registration column, the profile INSERT policy and back-fills missing profile rows; safe to repeat).
 2. **Authentication → Providers → Email:** enabled, **Confirm email ON**, minimum password length 8.
 3. **Authentication → URL Configuration:** Site URL = the live URL; Redirect URLs = `https://<site>.netlify.app/**`,
    `https://*--<site>.netlify.app/**` (deploy previews), `http://localhost:1313/**`.
