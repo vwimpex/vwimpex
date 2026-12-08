@@ -516,3 +516,54 @@ body [class*="EditorContainer"] ::-webkit-scrollbar-thumb:hover { background: #a
   body [class*="ControlPaneContainer"] [class*="ControlPaneContainer"] > [class*="ControlContainer"] { padding: 16px; }
   body [class*="ImageWrapper"] { flex-basis: 100% !important; width: 100% !important; }
 }
+
+/* =====================================================================================================
+   11. EDITOR FIXES (later rules, same specificity: they override sections 19.1 - 19.9 above)
+   ===================================================================================================== */
+
+/* 11.1 Toolbar: brand blue, white text; the entry title (set by the script in index.html as data-vw-title on BackCollection)
+        replaces "Writing in X collection"; View Live = a single arrow; Save / Publish = white button with blue text */
+body [class*="EditorContainer"] > [class*="ToolbarContainer"] { background: var(--ed-blue) !important; border-bottom: 3px solid var(--vw-red); color: #fff; }
+body [class*="ToolbarContainer"] [class*="BackArrow"] { background: rgba(255, 255, 255, .18) !important; color: #fff !important; }
+body [class*="ToolbarSectionBackLink"]:hover [class*="BackArrow"] { background: #fff !important; color: var(--ed-blue) !important; }
+body [class*="ToolbarSectionBackLink"] [class*="BackCollection"] { font-size: 0 !important; line-height: 1.2; color: #fff !important; }
+body [class*="ToolbarSectionBackLink"] [class*="BackCollection"]::after {
+  content: attr(data-vw-title); display: block; max-width: 46vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 19px; font-weight: 700; color: #fff; line-height: 1.25;
+}
+body [class*="BackStatusUnchanged"] { color: rgba(255, 255, 255, .8) !important; }
+body [class*="BackStatusChanged"] { background: #fff !important; color: var(--ed-amber) !important; }
+body [class*="ToolbarContainer"] [class*="SaveButton"], body [class*="ToolbarContainer"] [class*="PublishButton"] {
+  background: #fff !important; color: var(--ed-blue) !important; box-shadow: 0 2px 8px rgba(15, 23, 42, .18);
+}
+body [class*="ToolbarContainer"] [class*="SaveButton"]:hover:not([disabled]), body [class*="ToolbarContainer"] [class*="PublishButton"]:hover { background: #eaf4fa !important; }
+body [class*="ToolbarContainer"] [class*="SaveButton"][disabled] { background: rgba(255, 255, 255, .45) !important; color: rgba(31, 106, 151, .6) !important; }
+body [class*="ToolbarContainer"] [class*="PublishedButton"], body [class*="ToolbarContainer"] [class*="PublishedToolbarButton"] { background: #fff !important; }
+body [class*="PreviewButtonContainer"] a { font-size: 0 !important; padding: 0 !important; width: 38px; height: 38px; justify-content: center; background: rgba(255, 255, 255, .18); border-color: rgba(255, 255, 255, .5); }
+body [class*="PreviewButtonContainer"] a:hover { background: rgba(255, 255, 255, .32); border-color: #fff; }
+body [class*="PreviewButtonContainer"] a * { display: none !important; }
+body [class*="PreviewButtonContainer"] a::after { content: "\2197"; font-size: 18px; line-height: 1; color: #fff; }
+
+/* 11.2 Object header bar: the script in index.html copies the field label into data-vw-label (the bar was empty); the plain label above is then hidden */
+body [class*="TopBarContainer"][data-vw-label]::before { content: attr(data-vw-label); font-size: 14px; font-weight: 600; color: var(--ed-text); flex: 1; }
+body [class*="ControlContainer"]:has(> * > [class*="TopBarContainer"][data-vw-label]) > [class*="FieldLabel"] { display: none !important; }
+
+/* 11.3 Image widget: one border (the outer dashed card), no checker strip under the preview, 3 buttons in one row */
+body [class*="ImageWrapper"] { border: 0 !important; background: none !important; background-image: none !important; }
+body [class*="ControlContainer"] div:has(> [class*="FileWidgetButton"]) { display: flex !important; flex-wrap: wrap; align-items: center; gap: 8px; }
+body [class*="ControlContainer"] div:has(> [class*="FileWidgetButton"]) > [class*="ImageWrapper"] { flex: 0 0 100% !important; width: 100% !important; }
+body [class*="FileWidgetButton"] { margin: 0 !important; white-space: nowrap; }
+
+/* 11.4 No red "required" dot; only optional fields keep the grey "(optional)" pill */
+body [class*="FieldLabel"]::after { display: none !important; content: none !important; }
+
+/* 11.5 List widget header: "+ Add" on one line, long summaries end with an ellipsis */
+body [class*="AddButton"] { white-space: nowrap !important; flex-shrink: 0; font-size: 0 !important; }
+body [class*="AddButton"] svg, body [class*="AddButton"] [class*="Icon"] { display: none !important; }
+body [class*="AddButton"]::before { content: "+ Add"; font-size: 13px; }
+body [class*="StyledListItemTopBar"] [class*="NestedObjectLabel"], body [class*="StyledListItemTopBar"] [class*="ObjectLabel"], body [class*="StyledListItemTopBar"] > span {
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+/* 11.6 Preview: eye / scroll buttons sit below the "browser bar" instead of on top of it */
+body [class*="EditorContainer"] [class*="ViewControls"] { top: 68px !important; right: 28px !important; }

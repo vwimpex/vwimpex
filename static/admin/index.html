@@ -51,6 +51,33 @@
         add('[class*="SidebarNavList"]');
       }).observe(document.documentElement, { childList: true, subtree: true });
     })();
+    // Editor helpers (Decap has no API for these): (1) entry title in the toolbar (data-vw-title, shown by admin.css),
+    // (2) empty object header bars get the field label (data-vw-label). Re-run on every DOM change; only sets attributes.
+    (function () {
+      var busy = false;
+      function run() {
+        if (busy) return; busy = true;
+        try {
+          var back = document.querySelector('[class*="ToolbarSectionBackLink"] [class*="BackCollection"]');
+          if (back) {
+            var pane = document.querySelector('[class*="ControlPaneContainer"] [class*="ControlPaneContainer"]');
+            var inp = pane && pane.querySelector('input[type="text"], input:not([type])');
+            var t = (inp && inp.value || '').trim() || 'New entry';
+            if (back.getAttribute('data-vw-title') !== t) back.setAttribute('data-vw-title', t);
+          }
+          document.querySelectorAll('[class*="TopBarContainer"]:not([data-vw-label])').forEach(function (bar) {
+            if (bar.textContent.trim() || bar.querySelector('[class*="AddButton"]')) return;      // list headers already have text / Add button
+            var box = bar.closest('[class*="ControlContainer"]');
+            var lab = box && box.querySelector('[class*="FieldLabel"]');
+            var txt = lab && lab.firstChild && lab.firstChild.textContent.trim();
+            if (txt) bar.setAttribute('data-vw-label', txt);
+          });
+        } catch (e) {}
+        busy = false;
+      }
+      new MutationObserver(run).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+      document.addEventListener('input', run, true);
+    })();
   </script>
   <!-- Decap CMS (same CMS as the Bionic site). Config: /admin/config.yml -->
   <script src="https://unpkg.com/decap-cms@3.16.3/dist/decap-cms.js"></script>
