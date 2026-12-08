@@ -9,6 +9,10 @@ disablePathToLower = true
 # sitemap: made after the build by scripts/make_sitemaps.py (sitemap-main.xml + sitemaps/*.xml)
 disableKinds = ["taxonomy", "term", "rss", "sitemap"]
 
+# Page dates (used by the admin dashboard "recently updated"): git commit date if enableGitInfo is on, else front matter, else file modification time
+[frontmatter]
+  lastmod = [":git", "lastmod", ":fileModTime", "date"]
+
 [markup.goldmark.renderer]
   unsafe = true
 

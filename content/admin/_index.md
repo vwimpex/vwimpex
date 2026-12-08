@@ -1,0 +1,6 @@
+---
+title: Admin
+build:
+  render: never
+  list: never
+---

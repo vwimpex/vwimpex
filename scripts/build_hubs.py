@@ -32,6 +32,7 @@ brands = {}   # normalized name -> (slug, display name)
 for f in glob.glob(SITE + '/content/brand/*.md'):
     if f.endswith('_index.md'): continue
     fm = yaml.safe_load(open(f, encoding='utf-8').read().split('---')[1])
+    if fm.get('draft'): continue   # hidden in the CMS → no /brand/<slug> page, so no hub links to it
     brands[norm(fm['title'])] = (fm.get('slug') or os.path.basename(f)[:-3], fm['title'])
 catname, subname = {}, {}
 for f in glob.glob(SITE + '/data/categories/*.yaml'):

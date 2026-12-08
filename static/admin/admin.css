@@ -1,0 +1,242 @@
+/* VW Impex admin theme for Decap CMS 3.16.3.
+   Decap has no documented styling API, so this targets emotion class names by their readable label
+   (e.g. class="css-1abc-SidebarNavLink" -> [class*="SidebarNavLink"]) and the two stable classes
+   `sidebar-active` / `header-link-active`. If a Decap upgrade renames a label, that block just stops applying;
+   the CMS keeps working. Keep selectors minimal.
+   NOTE: Decap injects its own styles AFTER this file, so every rule below starts with `body ` (higher
+   specificity) and the button colours use !important. Labels that are prefixes of others
+   (ListCard / ListCardLink, GridCard / GridCardLink, CardImage / CardImageWrapper) are matched with :not(). */
+
+/* 1. Brand colours */
+:root {
+  --vw-blue: #2b88c0;
+  --vw-blue-dark: #1f6a97;
+  --vw-blue-soft: #eaf4fa;
+  --vw-red: #c8102e;
+  --vw-ink: #1c2a36;
+  --vw-line: #e3e9ee;
+  --vw-bg: #f4f7fa;
+  --vw-radius: 10px;
+}
+
+/* 2. Page background + font */
+body { background: var(--vw-bg); color: var(--vw-ink);
+  font-family: -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+
+/* 3. Full width: Decap limits the app and the header to 1440px centred; remove that.
+      Sidebar is 260px (fixed), the content area fills the rest. */
+body [class*="AppMainContainer"] { max-width: none; margin: 0; }
+body [class*="AppHeaderContent"] { max-width: none; margin: 0; padding: 0 20px; }
+body [class*="CollectionContainer"] { padding-left: 20px; padding-right: 24px; }
+@media (min-width: 800px) {
+  body [class*="SidebarContainer"] { width: 260px; }
+  body [class*="CollectionMain"] { padding-left: 292px; }
+}
+
+/* 4. Top bar: brand blue, white nav text, active tab highlighted, red accent line underneath */
+body [class*="AppHeaderContent"] {
+  background: var(--vw-blue);
+  border-bottom: 3px solid var(--vw-red);
+  box-shadow: 0 2px 10px rgba(28, 42, 54, .15);
+}
+/* logo sits on a white pill so a dark logo stays readable on blue */
+body [class*="AppHeaderLogo"] img {
+  background: #fff; border-radius: 8px; padding: 6px 14px; margin: 8px 0; max-height: 44px;
+}
+body [class*="AppHeaderNavLink"], body [class*="AppHeaderSiteLink"], body [class*="AppHeaderButton"],
+body [class*="AppHeaderActions"], body [class*="AvatarDropdownButton"] { color: #fff; font-weight: 600; }
+body [class*="AppHeaderNavLink"]:hover, body [class*="AppHeaderSiteLink"]:hover { background: rgba(255, 255, 255, .16); color: #fff; }
+body [class*="AppHeaderNavLink"].header-link-active { background: rgba(255, 255, 255, .26); color: #fff; }
+
+/* 5. Sidebar: white panel, active item highlighted in blue with a red marker */
+body [class*="SidebarContainer"] {
+  background: #fff; border: 0; border-right: 1px solid var(--vw-line); border-radius: 0; box-shadow: none;
+}
+body [class*="SidebarHeading"] { color: var(--vw-ink); font-weight: 700; }
+body [class*="SidebarNavLink"] {
+  margin: 2px 10px; padding: 10px 12px; border-left: 3px solid transparent; border-radius: 8px;
+  color: var(--vw-ink); font-weight: 600;
+}
+body [class*="SidebarNavLink"]:hover { background: var(--vw-bg); }
+body [class*="SidebarNavLink"].sidebar-active {
+  background: var(--vw-blue-soft); color: var(--vw-blue-dark); border-left-color: var(--vw-red);
+}
+
+/* 6. Collection header + description */
+body [class*="CollectionTopHeading"] { color: var(--vw-ink); font-weight: 700; }
+body [class*="CollectionTopDescription"] { color: #5b6b78; }
+
+/* 6b. Collection header card: full width of the content area (Decap fixes it at 682px) */
+body [class*="CollectionTopContainer"] { width: 100%; max-width: none; box-sizing: border-box; }
+
+/* 7. List view: ONE clean card per entry (border only on the card, none on the inner link/title), hover highlight */
+body [class*="ListCard"]:not([class*="ListCardLink"]):not([class*="ListCardTitle"]) {
+  background: #fff; border: 1px solid var(--vw-line); border-radius: var(--vw-radius);
+  box-shadow: 0 1px 3px rgba(28, 42, 54, .06); transition: box-shadow .15s, border-color .15s;
+}
+body [class*="ListCard"]:not([class*="ListCardLink"]):not([class*="ListCardTitle"]):hover {
+  border-color: var(--vw-blue); box-shadow: 0 4px 14px rgba(43, 136, 192, .18);
+}
+/* Decap sets list cards to a fixed 682px, so two fit per row: make each entry a full-width row.
+   (Grid view uses GridCard, which keeps its multi-column flex layout.) */
+body [class*="ListCard"]:not([class*="ListCardLink"]):not([class*="ListCardTitle"]) { width: calc(100% - 12px); flex: 0 0 auto; }
+body [class*="ListCardLink"], body [class*="ListCardTitle"] {
+  border: 0; box-shadow: none; border-radius: 0; background: transparent;
+}
+body [class*="ListCardLink"]:hover { background: var(--vw-blue-soft); }
+body [class*="ListCardTitle"] { color: var(--vw-ink); font-weight: 600; }
+
+/* 8. Grid view: card = fixed 140px image area (white, padded, logo fully visible via contain), title below */
+body [class*="GridCard"]:not([class*="GridCardLink"]) {
+  background: #fff; border: 1px solid var(--vw-line); border-radius: var(--vw-radius);
+  box-shadow: 0 1px 3px rgba(28, 42, 54, .06); transition: box-shadow .15s, border-color .15s;
+}
+body [class*="GridCard"]:not([class*="GridCardLink"]):hover {
+  border-color: var(--vw-blue); box-shadow: 0 4px 14px rgba(43, 136, 192, .18);
+}
+body [class*="GridCardLink"] { border: 0; box-shadow: none; border-radius: 0; background: transparent; }
+/* Grid view: cards fill the full content width in auto-fit columns (min 220px). CardsGrid is shared with the
+   list view, so :has() limits this to grids that contain GridCards (list view stays one entry per row). */
+body [class*="CardsGrid"]:has([class*="GridCard"]:not([class*="GridCardLink"])) {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; margin-left: 0; margin-right: 0;
+}
+body [class*="GridCard"]:not([class*="GridCardLink"]) { flex: none; width: auto; margin: 0; }
+
+/* Grid logos: Decap draws the image as a div (StyledImage) with a CSS background, not an <img>:
+   show the whole logo (contain) on white with padding, fixed 150px high, full card width */
+body [class*="StyledImage"] {
+  width: 100%; height: 150px; box-sizing: border-box; padding: 8px;
+  background-color: #fff; background-origin: content-box;
+  background-size: contain !important; background-repeat: no-repeat; background-position: center;
+  border-bottom: 1px solid var(--vw-line);
+}
+
+/* 9. Primary buttons: brand blue, white text, rounded, darker on hover (collection "New", header "Quick add", login) */
+body [class*="CollectionTopNewButton"], body [class*="LoginButton"], body [class*="AppHeaderQuickNewButton"] {
+  background: var(--vw-blue) !important; color: #fff !important;
+  border-radius: 999px !important; font-weight: 600; box-shadow: none !important;
+}
+body [class*="CollectionTopNewButton"]:hover, body [class*="LoginButton"]:hover, body [class*="AppHeaderQuickNewButton"]:hover {
+  background: var(--vw-blue-dark) !important; color: #fff !important;
+}
+/* "Quick add" sits on the blue header: darker blue + white outline so it stays visible */
+body [class*="AppHeaderQuickNewButton"] { background: var(--vw-blue-dark) !important; border: 1px solid rgba(255, 255, 255, .8) !important; }
+body [class*="AppHeaderQuickNewButton"]:hover { background: #17577d !important; }
+
+/* 10. Edit form: roomier fields, rounded inputs, blue focus ring */
+body [class*="ControlContainer"] { margin-bottom: 22px; }
+body [class*="FieldLabel"] { font-weight: 600; color: var(--vw-ink); }
+body [class*="ControlHint"] { color: #6b7b88; }
+body [class*="ControlPaneContainer"] input[type="text"],
+body [class*="ControlPaneContainer"] input[type="number"],
+body [class*="ControlPaneContainer"] textarea { border-radius: 8px; border: 1px solid #cdd6dd; }
+body [class*="ControlPaneContainer"] input:focus,
+body [class*="ControlPaneContainer"] textarea:focus { border-color: var(--vw-blue); box-shadow: 0 0 0 3px rgba(43, 136, 192, .2); outline: 0; }
+
+/* 11. Login screen: soft blue gradient, red top bar */
+body [class*="StyledAuthenticationPage"] {
+  background: linear-gradient(160deg, #ffffff 0%, var(--vw-blue-soft) 60%, #d6e9f5 100%);
+  border-top: 4px solid var(--vw-red);
+}
+body [class*="StyledAuthenticationPage"] img { max-width: 220px; height: auto; }
+
+/* 12. Dashboard (static/admin/dashboard.html): standalone page, so these are our own .vwd-* classes, not Decap's */
+.vwd-body { margin: 0; }
+/* top bar: same blue / red line as the CMS header */
+.vwd-header { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 24px; padding: 0 20px;
+  background: var(--vw-blue); border-bottom: 3px solid var(--vw-red); box-shadow: 0 2px 10px rgba(28, 42, 54, .15); }
+.vwd-logo img { display: block; background: #fff; border-radius: 8px; padding: 6px 14px; margin: 8px 0; height: 30px; }
+.vwd-nav { display: flex; flex-wrap: wrap; gap: 4px; }
+.vwd-nav a { color: #fff; font-weight: 600; text-decoration: none; padding: 16px 14px; }
+.vwd-nav a:hover { background: rgba(255, 255, 255, .16); }
+.vwd-nav a.vwd-nav-active { background: rgba(255, 255, 255, .26); }
+.vwd-main { padding: 24px 20px 40px; }
+/* welcome */
+.vwd-welcome { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
+.vwd-welcome h1 { margin: 0; font-size: 26px; }
+.vwd-welcome p { margin: 4px 0 0; color: #5b6b78; }
+.vwd-btn { background: var(--vw-blue); color: #fff; text-decoration: none; font-weight: 600; padding: 10px 22px; border-radius: 999px; }
+.vwd-btn:hover { background: var(--vw-blue-dark); }
+/* stat cards: wrap on smaller screens */
+.vwd-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 20px; }
+.vwd-stat { display: flex; align-items: center; gap: 14px; background: #fff; border: 1px solid var(--vw-line); border-radius: var(--vw-radius);
+  padding: 18px; color: var(--vw-ink); text-decoration: none; box-shadow: 0 1px 3px rgba(28, 42, 54, .06); border-top: 3px solid var(--vw-blue); }
+a.vwd-stat:hover { border-color: var(--vw-blue); box-shadow: 0 4px 14px rgba(43, 136, 192, .18); }
+.vwd-stat b { display: block; font-size: 28px; line-height: 1.1; }
+.vwd-stat em { display: block; font-style: normal; font-weight: 600; margin-top: 2px; }
+.vwd-stat small { color: #6b7b88; }
+.vwd-ico { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 12px; background: var(--vw-blue-soft); color: var(--vw-blue); }
+.vwd-ico-hidden { background: #fdecef; color: var(--vw-red); }
+.vwd-stat:has(.vwd-ico-hidden) { border-top-color: var(--vw-red); }
+/* two columns on wide screens: quick actions | recent table; stacked on small screens */
+.vwd-cols { display: grid; grid-template-columns: minmax(260px, 1fr) minmax(0, 2fr); gap: 16px; align-items: start; }
+@media (max-width: 900px) { .vwd-cols { grid-template-columns: 1fr; } }
+.vwd-card { background: #fff; border: 1px solid var(--vw-line); border-radius: var(--vw-radius); padding: 18px 20px; box-shadow: 0 1px 3px rgba(28, 42, 54, .06); }
+.vwd-card h2 { margin: 0 0 14px; font-size: 17px; }
+.vwd-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.vwd-actions a { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border: 1px solid var(--vw-line); border-radius: 8px;
+  color: var(--vw-ink); font-weight: 600; text-decoration: none; }
+.vwd-actions a span { color: var(--vw-red); font-size: 18px; width: 20px; text-align: center; }
+.vwd-actions a:hover { background: var(--vw-blue-soft); border-color: var(--vw-blue); }
+.vwd-table-wrap { overflow-x: auto; }
+.vwd-table { width: 100%; border-collapse: collapse; }
+.vwd-table th { text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: #6b7b88; padding: 8px 10px; border-bottom: 1px solid var(--vw-line); }
+.vwd-table td { padding: 10px; border-bottom: 1px solid var(--vw-line); vertical-align: middle; }
+.vwd-table tr:last-child td { border-bottom: 0; }
+.vwd-tag { background: var(--vw-blue-soft); color: var(--vw-blue-dark); font-size: 12px; font-weight: 600; padding: 2px 10px; border-radius: 999px; }
+.vwd-edit { background: var(--vw-blue); color: #fff; text-decoration: none; font-weight: 600; font-size: 13px; padding: 5px 16px; border-radius: 999px; }
+.vwd-edit:hover { background: var(--vw-blue-dark); }
+.vwd-muted { color: #6b7b88; }
+.vwd-note { font-size: 12px; margin: 12px 0 0; }
+
+/* 13. Cards WITHOUT an image (Pages, Shared Sections, Settings, brands without a logo): compact tiles.
+   Cards that contain a StyledImage keep Decap's 240px card with the logo area (section 8). */
+body [class*="CardsGrid"]:has([class*="GridCard"]):not(:has([class*="StyledImage"])) {
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px;
+}
+body [class*="GridCard"]:not([class*="GridCardLink"]):not(:has([class*="StyledImage"])) {
+  height: auto; min-height: 90px; overflow: hidden;
+}
+body [class*="GridCard"]:not([class*="GridCardLink"]):not(:has([class*="StyledImage"])):hover {
+  background: var(--vw-blue-soft); border-color: var(--vw-blue);
+}
+/* link area: room for the icon on the left, "Edit →" appears bottom-right on hover */
+body [class*="GridCard"]:not(:has([class*="StyledImage"])) [class*="GridCardLink"] {
+  position: relative; display: flex; align-items: center; box-sizing: border-box; min-height: 90px;
+  padding: 18px 18px 18px 70px; background: transparent !important;
+}
+/* small blue document icon (inline SVG data URI) */
+body [class*="GridCard"]:not(:has([class*="StyledImage"])) [class*="GridCardLink"]::before {
+  content: ""; position: absolute; left: 18px; top: 50%; transform: translateY(-50%);
+  width: 38px; height: 38px; border-radius: 10px;
+  background: var(--vw-blue-soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232b88c0' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z'/%3E%3Cpath d='M14 3v6h6M8 13h8M8 17h5'/%3E%3C/svg%3E") center / 22px no-repeat;
+}
+body [class*="GridCard"]:not(:has([class*="StyledImage"])):hover [class*="GridCardLink"]::before { background-color: #fff; }
+body [class*="GridCard"]:not(:has([class*="StyledImage"])) [class*="GridCardLink"]::after {
+  content: "Edit \2192"; position: absolute; right: 14px; bottom: 8px;
+  font-size: 12px; font-weight: 600; color: var(--vw-blue); opacity: 0; transition: opacity .15s;
+}
+body [class*="GridCard"]:not(:has([class*="StyledImage"])):hover [class*="GridCardLink"]::after { opacity: 1; }
+/* title: 15px semibold; drop Decap's fixed-height body and its fade overlay */
+body [class*="GridCard"]:not(:has([class*="StyledImage"])) [class*="CardBody"] { height: auto; padding: 0; margin: 0; }
+body [class*="GridCard"]:not(:has([class*="StyledImage"])) [class*="CardBody"]::after { display: none; }
+body [class*="GridCard"]:not(:has([class*="StyledImage"])) [class*="CardHeading"] { margin: 0; font-size: 15px; font-weight: 600; color: var(--vw-ink); }
+
+/* 14. List view of the FILE collections (Pages, Shared Sections, Settings): one row per file =
+   icon + title on the left, "Edit" pill on the right. The sidebar link of the open collection tells us which one is shown. */
+body:has(:is([href$="/collections/pages"], [href$="/collections/blocks"], [href$="/collections/settings"]).sidebar-active)
+  [class*="ListCardLink"] { display: flex; align-items: center; gap: 14px; padding: 12px 18px; }
+body:has(:is([href$="/collections/pages"], [href$="/collections/blocks"], [href$="/collections/settings"]).sidebar-active)
+  [class*="ListCardLink"]::before {
+  content: ""; flex: none; width: 34px; height: 34px; border-radius: 9px;
+  background: var(--vw-blue-soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232b88c0' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z'/%3E%3Cpath d='M14 3v6h6M8 13h8M8 17h5'/%3E%3C/svg%3E") center / 20px no-repeat;
+}
+body:has(:is([href$="/collections/pages"], [href$="/collections/blocks"], [href$="/collections/settings"]).sidebar-active)
+  [class*="ListCardLink"] [class*="ListCardTitle"] { flex: 1; margin: 0; font-size: 15px; }
+body:has(:is([href$="/collections/pages"], [href$="/collections/blocks"], [href$="/collections/settings"]).sidebar-active)
+  [class*="ListCardLink"]::after {
+  content: "Edit"; flex: none; background: var(--vw-blue); color: #fff; font-size: 13px; font-weight: 600;
+  padding: 5px 18px; border-radius: 999px;
+}
+body:has(:is([href$="/collections/pages"], [href$="/collections/blocks"], [href$="/collections/settings"]).sidebar-active)
+  [class*="ListCardLink"]:hover::after { background: var(--vw-blue-dark); }

@@ -1,0 +1,53 @@
+{{- /* /admin/stats.json – data for the admin dashboard (static/admin/dashboard.html). Built by Hugo on every build.
+       Hidden = "draft: true" (hidden in the CMS). Hugo does not build drafts, so hidden entries are counted from the files. */ -}}
+{{- /* Stable copy of the site CSS for the CMS live preview: /admin/preview.css (the real bundle is fingerprinted). Same file list as _partials/head.html. */ -}}
+{{- $cssFiles := slice "css/tokens.css" "css/base.css" "css/header.css" "css/components.css" "css/pages.css" "css/footer.css" "css/home.css" "css/product.css" "css/responsive.css" -}}
+{{- $cssRes := slice }}{{ range $cssFiles }}{{ $cssRes = $cssRes | append (resources.Get .) }}{{ end -}}
+{{- $_ := ($cssRes | resources.Concat "admin/preview.css").RelPermalink -}}
+{{- $cfg := readFile "static/admin/config.yml" | transform.Unmarshal (dict "format" "yaml") -}}
+{{- $pageEntry := dict -}}
+{{- range $cfg.collections }}{{ if eq .name "pages" }}{{ range .files }}{{ $pageEntry = merge $pageEntry (dict (strings.TrimPrefix "content/" .file) .name) }}{{ end }}{{ end }}{{ end -}}
+
+{{- /* brands + CMS products: count from the files (drafts are not pages) */ -}}
+{{- $bTotal := 0 }}{{ $bHidden := 0 }}
+{{- range os.ReadDir "content/brand" }}{{ if and (strings.HasSuffix .Name ".md") (not (strings.HasPrefix .Name "_")) }}
+  {{- $bTotal = add $bTotal 1 }}
+  {{- $fm := index (split (readFile (printf "content/brand/%s" .Name)) "---") 1 | transform.Unmarshal (dict "format" "yaml") }}
+  {{- if $fm.draft }}{{ $bHidden = add $bHidden 1 }}{{ end }}
+{{- end }}{{ end -}}
+{{- $pTotal := 0 }}{{ $pHidden := 0 }}
+{{- range os.ReadDir "content/product" }}{{ if and (strings.HasSuffix .Name ".md") (not (strings.HasPrefix .Name "_")) }}
+  {{- $pTotal = add $pTotal 1 }}
+  {{- $fm := index (split (readFile (printf "content/product/%s" .Name)) "---") 1 | transform.Unmarshal (dict "format" "yaml") }}
+  {{- if $fm.draft }}{{ $pHidden = add $pHidden 1 }}{{ end }}
+{{- end }}{{ end -}}
+
+{{- $catalog := 0 }}{{ range $cat, $all := site.Data.products }}{{ $catalog = add $catalog (len $all) }}{{ end -}}
+
+{{- /* recently updated: visible brands, CMS products, CMS pages (categories are data files: no date) */ -}}
+{{- $rows := slice -}}
+{{- range where site.RegularPages "Section" "brand" }}{{ if and .File (not .Params.pagenum) (strings.HasSuffix .File.Filename ".md") }}
+  {{- $rows = $rows | append (dict "title" .Title "type" "Brand" "date" .Lastmod "edit" (printf "/admin/#/collections/brands/entries/%s" (.Params.slug | default .File.BaseFileName))) }}
+{{- end }}{{ end -}}
+{{- range where site.RegularPages "Section" "product" }}{{ if and .File (strings.HasSuffix .File.Filename ".md") }}
+  {{- $rows = $rows | append (dict "title" .Title "type" "Product" "date" .Lastmod "edit" (printf "/admin/#/collections/products/entries/%s" (.Params.slug | default .File.BaseFileName))) }}
+{{- end }}{{ end -}}
+{{- $pages := slice site.Home }}{{ $pages = $pages | append (where site.RegularPages "Section" "") -}}
+{{- $pageCount := 0 -}}
+{{- range $pages }}{{ with .File }}{{ with index $pageEntry .Path }}{{ $pageCount = add $pageCount 1 }}{{ end }}{{ end }}{{ end -}}
+{{- range $pages }}{{ $p := . }}{{ with .File }}{{ with index $pageEntry .Path }}
+  {{- $rows = $rows | append (dict "title" $p.Title "type" "Page" "date" $p.Lastmod "edit" (printf "/admin/#/collections/pages/entries/%s" .)) }}
+{{- end }}{{ end }}{{ end -}}
+{{- $recent := slice }}
+{{- range first 10 (sort $rows "date" "desc") }}{{ $recent = $recent | append (dict "title" .title "type" .type "date" (.date.Format "2006-01-02T15:04:05Z07:00") "edit" .edit) }}{{ end -}}
+
+{{- dict
+  "generated" (now.Format "2006-01-02T15:04:05Z07:00")
+  "brands" (dict "total" $bTotal "visible" (sub $bTotal $bHidden) "hidden" $bHidden)
+  "categories" (dict "total" (len site.Data.categories))
+  "cmsProducts" (dict "total" $pTotal "hidden" $pHidden)
+  "catalogProducts" (dict "total" $catalog)
+  "pages" (dict "total" $pageCount)
+  "hiddenItems" (add $bHidden $pHidden)
+  "recent" $recent
+| jsonify (dict "indent" "  ") -}}
