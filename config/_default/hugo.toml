@@ -9,7 +9,7 @@ disablePathToLower = true
 # sitemap: made after the build by scripts/make_sitemaps.py (sitemap-main.xml + sitemaps/*.xml)
 disableKinds = ["taxonomy", "term", "rss", "sitemap"]
 
-# Page dates (used by the admin dashboard "recently updated"): git commit date if enableGitInfo is on, else front matter, else file modification time
+# Page dates: front matter, else file modification time. enableGitInfo is deliberately OFF (it makes Hugo run git over every page = memory). Dashboard dates come from scripts/build_admin_stats.py
 [frontmatter]
   lastmod = [":git", "lastmod", ":fileModTime", "date"]
 

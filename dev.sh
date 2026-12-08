@@ -29,6 +29,7 @@ fi
 # product data for products not built locally (shown by the 404 page)
 [[ -d static/pdata && -z "$(find data/products -name "*.json" -newer static/pdata | head -1)" ]] || python3 scripts/build_pdata.py .
 # hub pages (data/catalog/hubs.json, generated, not in git; docs/hub-pages.md): rebuild when the data is newer than the file
+python3 scripts/build_admin_stats.py . >/dev/null
 [[ -f data/catalog/hubs.json && -z "$(find data/products data/categories content/brand config/_default/params.yaml scripts/build_hubs.py -newer data/catalog/hubs.json -print -quit)" ]] || python3 scripts/build_hubs.py --quiet
 # forms: same markup as Netlify (data-netlify + hidden form-name) so quote/contact work locally without the own-server /api/form.
 # Local POST /thank-you is answered by Hugo. HUGO_FORMS=server ./dev.sh -> test the own-server markup (needs /api/form).
