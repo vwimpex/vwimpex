@@ -1,5 +1,5 @@
 import { bearingSvg } from './bearing-ill.js';
-import { guardNative } from './form-busy.js';
+import { guardNative, NATIVE_FORMS } from './form-busy.js';
 // VW Impex – site interactions (no dependencies)
 
 // Sticky header shadow
@@ -139,8 +139,8 @@ if (qProduct) {
   if (qQty && !qQty.value && (v || sp.has('qty'))) qQty.value = /^\d{1,6}$/.test(n) && +n > 0 ? String(+n) : '1';
 }
 
-// Native POST forms (Netlify Forms /thank-you, or own-server /api/form): busy button + no double send
-document.querySelectorAll('form[data-netlify], form[data-lead-form]').forEach((f) => guardNative(f, { text: 'Sending…' }));
+// Native POST forms (Netlify Forms /thank-you, or own-server /api/form), found by form name (list in form-busy.js): busy button + no double send
+document.querySelectorAll(NATIVE_FORMS).forEach((f) => guardNative(f, { text: 'Sending…' }));
 
 // Lead forms (POST /api/form): keep typed data in sessionStorage so a server-side error (redirect back with ?error=) never loses it
 (function () {

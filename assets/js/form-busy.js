@@ -5,6 +5,10 @@
 //   guardClick(btn, handler, opts)     same for a plain type=button action
 // "In flight" is a flag on the form/button (not just `disabled`), so Enter / double click / programmatic submits cannot send twice.
 const TIMEOUT = 30000;
+// Native-POST forms (Netlify Forms), matched BY NAME: Netlify strips data-netlify / data-lead-form from the live HTML, name stays.
+// The ONE place to list them; add a new Netlify form's name here.
+export const NATIVE_FORM_NAMES = ['contact', 'quote'];
+export const NATIVE_FORMS = NATIVE_FORM_NAMES.map((n) => `form[name="${n}"]`).join(', ');
 const MSG_TIMEOUT = 'Please try again. This is taking longer than expected.';
 const MSG_NET = 'Could not reach the server. Please check your connection and try again.';
 let live;
