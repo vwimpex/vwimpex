@@ -91,3 +91,11 @@ a.chip:hover { border-color: var(--primary); color: var(--primary); }
 
 .form-error { margin: 0; padding: 12px 16px; border-radius: 10px; background: #fdecee; border: 1px solid #e8a3aa; color: #8a1520; font-weight: 500; }
 .form [aria-invalid="true"] { border-color: #c4313f; }
+
+/* Busy buttons (assets/js/form-busy.js): spinner + not-allowed cursor while a form is being sent */
+.btn[aria-busy="true"], .btn:disabled { cursor: not-allowed; opacity: .7; }
+.btn[aria-busy="true"]:hover { background: var(--primary); }
+.btn-spin { width: 1em; height: 1em; flex: none; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: btn-spin .7s linear infinite; }
+@keyframes btn-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .btn-spin { animation-duration: 2.4s; } }
+.form [aria-disabled="true"] { pointer-events: none; opacity: .75; }
