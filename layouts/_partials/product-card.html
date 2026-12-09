@@ -18,6 +18,6 @@
       <li>{{ partial "icon.html" (dict "name" "truck" "size" 15) }} <strong>Standard Dispatch:</strong> 7–9 Business Days</li>
       <li>{{ partial "icon.html" (dict "name" "tag" "size" 15) }} <strong>Get a Quote</strong> for Exact Pricing &amp; Lead Time</li>
     </ul>
-    <div class="pcard-act"><a class="btn btn-primary" href="{{ printf "/getQuote?product=%s" (printf "%s %s" .brand .part | urlquery) | relURL }}" rel="nofollow">Get A Quote</a><button type="button" class="btn btn-ghost aq" data-aq data-id="{{ .slug }}" data-part="{{ .part }}" data-brand="{{ .brand }}" data-url="{{ $url }}" aria-pressed="false"><span class="aq-t">Add to quote</span></button></div>
+    <a class="btn btn-primary" href="{{ printf "/getQuote?product=%s" (printf "%s %s" .brand .part | urlquery) | relURL }}" rel="nofollow">Get A Quote</a>
   </div>
 </article>

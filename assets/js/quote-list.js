@@ -37,6 +37,35 @@ export const itemsJson = (list = getList()) => list.map((i) => ({ part_no: i.par
 const escA = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 export const aqButton = (slug, brand, part, cls = '') => `<button type="button" class="btn btn-ghost aq ${cls}" data-aq data-id="${escA(slug)}" data-part="${escA(part)}" data-brand="${escA(brand)}" data-url="/product/${escA(slug)}" aria-pressed="false"><span class="aq-t">Add to quote</span></button>`;
 
+// ---------- buttons injected into existing HTML (no per-product template output: the 239k product pages stay untouched) ----------
+const slugOf = (href) => { try { return decodeURIComponent(new URL(href, location.href).pathname.replace(/\/+$/, '').replace(/\.html$/, '').split('/').pop()); } catch (e) { return ''; } };
+function mkBtn(slug, brand, part, url, cls) {
+  const t = document.createElement('template'); t.innerHTML = aqButton(slug, brand, part, cls);
+  const b = t.content.firstChild; b.dataset.url = url; return b;
+}
+function decorate(root = document) {
+  // listing / search / brand cards: <article class="pcard"> … <h3><a href="/product/slug">BRAND - PART | type | dims</a></h3> … <a class="btn …">Get A Quote</a>
+  root.querySelectorAll('.pcard:not([data-aq-done])').forEach((card) => {
+    card.dataset.aqDone = '1';
+    if (card.querySelector('[data-aq]')) return;
+    const a = card.querySelector('h3 a[href*="/product/"]'), cta = card.querySelector('.pcard-body > a.btn');
+    if (!a || !cta) return;
+    const slug = slugOf(a.href); if (!slug) return;
+    const m = a.textContent.trim().match(/^(.*?) - (.*?)(?: \| .*)?$/);
+    const brand = m ? m[1].trim() : '', part = m ? m[2].trim() : a.textContent.trim();
+    const wrap = document.createElement('div'); wrap.className = 'pcard-act';
+    cta.replaceWith(wrap); wrap.append(cta, mkBtn(slug, brand, part, new URL(a.href, location.href).pathname, ''));
+  });
+  // product page: next to the big "Get a Quote" button (brand + part from the page title block)
+  const q = root.querySelector && root.querySelector('.pd-buy a.pd-quote');
+  if (q && !q.parentElement.querySelector('[data-aq]')) {
+    const part = document.querySelector('.pd-title span')?.textContent.trim() || '', brand = (document.querySelector('.pd-title')?.firstChild?.textContent || '').trim();
+    const slug = slugOf(location.pathname); if (!slug || !part) return;
+    const b = mkBtn(slug, brand, part, location.pathname, 'btn-lg'); b.dataset.qtyFrom = '[data-qty-input]';
+    q.after(b);
+  }
+}
+
 // ---------- UI: buttons, badge, toast ----------
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 let toastEl, toastT;
@@ -47,16 +76,16 @@ function toast(msg, bad) {
 }
 function refreshUi() {
   const list = getList(), ids = new Set(list.map((i) => i.id)), n = list.length;
-  $$('[data-ql-count]').forEach((b) => { b.textContent = n > 99 ? '99+' : String(n); b.hidden = n === 0; });
+  $$('[data-ql-count]').forEach((b) => { const w = n > 99 ? '99+' : String(n); if (b.textContent !== w) b.textContent = w; b.hidden = n === 0; });
   $$('[data-ql-link]').forEach((a) => a.setAttribute('aria-label', `Quote list, ${n} ${n === 1 ? 'item' : 'items'}`));
   $$('[data-aq]').forEach((b) => {
     const on = ids.has(b.dataset.id), t = b.querySelector('.aq-t');
     b.classList.toggle('is-added', on); b.setAttribute('aria-pressed', String(on));
-    if (t) { if (!b.dataset.label) b.dataset.label = t.textContent; t.textContent = on ? 'In quote list ✓' : b.dataset.label; }
+    if (t) { if (!b.dataset.label) b.dataset.label = t.textContent; const w = on ? 'In quote list ✓' : b.dataset.label; if (t.textContent !== w) t.textContent = w; }   // only when it changes: no mutation loop with the observer
   });
 }
 let raf;
-const refreshSoon = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(refreshUi); };
+const refreshSoon = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { decorate(); refreshUi(); }); };
 
 export function initQuoteList() {
   document.addEventListener('click', (e) => {
@@ -72,7 +101,7 @@ export function initQuoteList() {
   window.addEventListener('pageshow', refreshUi);
   // cards rendered later by JS (product lists, search): mark their buttons too
   new MutationObserver((m) => { if (m.some((x) => x.addedNodes.length)) refreshSoon(); }).observe(document.body, { childList: true, subtree: true });
-  refreshUi();
+  decorate(); refreshUi();
 }
 
 // ---------- /getQuote: the list editor + hidden form fields ----------

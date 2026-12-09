@@ -23,6 +23,8 @@
   # 12 smaller categories complete (~46.8k) + first 1,000 of the 4 big ones
   HUGO_PRODUCTS = "linear-bearings,sealssnap-rings,thrust-bearings,couplings,clutch-and-brakes,parts-for-bearings,tools-for-bearings,power-transmission,clamping-element,gearbox,bearing-accessories,roller-and-inline-skates-accessories,ball-bearings@0-1000,ball-bearings@46863-47424,roller-bearings@0-1000,special-bearings@0-1000,housings@0-1000"
   NODE_OPTIONS = "--max-old-space-size=4096"
+  # Go garbage collector more aggressive: Hugo uses less peak memory (Netlify killed builds with exit 137 = out of memory) at the cost of a somewhat slower build
+  GOGC = "50"
   # Customer accounts (Supabase): HUGO_SUPABASE_URL + HUGO_SUPABASE_ANON_KEY are PUBLIC values (set them in the Netlify UI, not here).
   # They end up in the built pages on purpose, so tell Netlify's secrets scanner not to fail the build because of them.
   SECRETS_SCAN_OMIT_KEYS = "HUGO_SUPABASE_URL,HUGO_SUPABASE_ANON_KEY"
