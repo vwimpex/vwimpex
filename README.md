@@ -154,3 +154,27 @@ Free projects pause after ~1 week of inactivity (sign-in fails until resumed in 
 ### CMS "View live site" / "View Live" URLs
 `static/admin/config.yml` → `site_url` and `display_url` are currently **https://vwimpex.netlify.app** (the new site is only on Netlify; vwimpex.com is still the old PHP site).
 **When the domain moves, set both back to `https://vwimpex.com`.** `site_url` drives the "View Live" button on each entry; `display_url` drives the header link; the dashboard's "View live site" links (`static/admin/dashboard.html`) also contain the Netlify URL.
+
+## Admin data tabs: Quotes, Contact messages, Customers
+
+Private pages in the CMS (`/admin/data.html#quotes | #contacts | #customers`, also linked in the CMS header/sidebar and the dashboard).
+Data is read by ONE Netlify Function, `netlify/functions/admin-data.mjs`; the browser never sees any secret.
+- **Quotes** = Supabase `quotes` (account quotes) + Netlify Forms `quote` (guest quotes); a logged-in customer's quote exists in both and is merged (email + product + time).
+- **Contact messages** = Netlify Forms `contact`. **Customers** = Supabase Auth users + `profiles` + their quote count.
+- Search, date range, pagination (25/page) run on the server; "Download CSV" exports all rows of the current filter.
+
+**Environment variables** (function only; do NOT prefix with `HUGO_`, that would put them in the built pages):
+
+| Variable | Where to get it |
+|---|---|
+| `SUPABASE_URL` | Supabase → Project Settings → API → Project URL |
+| `SUPABASE_SERVICE_ROLE_KEY` | same page → `service_role` / secret key (full access: never put it in the repo, browser or chat) |
+| `NETLIFY_API_TOKEN` | Netlify → User settings → Applications → Personal access tokens |
+| `NETLIFY_SITE_ID` | Netlify → Site configuration → Site details → Site ID |
+
+Set them in **Netlify → Site configuration → Environment variables**, turn **"Contains secret values" ON**, scope: Functions. Redeploy afterwards. `.env.example` lists the names (empty); a local `.env` is git-ignored.
+
+**Who can open it:** only logged-in Netlify Identity users (the CMS editors); the function answers 401 to everyone else.
+Make Identity **invite-only**: Netlify → Site configuration → Identity → Registration preferences → **Invite only**. Then invite editors under Identity → Invite users.
+
+**Local test without secrets:** `./dev.sh` also starts `scripts/admin-data-dev.mjs` (mock server on :8889, fake data). The browser pages use it automatically on localhost. `?mock=1` is refused in production (`NODE_ENV=production` or a deployed Lambda).

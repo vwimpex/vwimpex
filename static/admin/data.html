@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Customer data | VW Impex Content Manager</title>
+  <link rel="stylesheet" href="/admin/admin.css">
+  <link rel="stylesheet" href="/admin/data.css">
+  <!-- Login = the same Netlify Identity session as /admin/ (invite-only) -->
+  <script src="https://identity.netlify.com/v1/netlify-identity-widget.js"></script>
+</head>
+<body class="vwd-body">
+  <header class="vwd-header">
+    <a class="vwd-logo" href="/admin/dashboard.html"><img src="/images/uploads/logo.webp" alt="VW Impex"></a>
+    <nav class="vwd-nav">
+      <a href="/admin/dashboard.html">Dashboard</a>
+      <a href="/admin/#/">Content</a>
+      <a href="/admin/#/media">Media</a>
+      <a data-tab="quotes" href="/admin/data.html#quotes"><i class="vw-i vw-i-quotes"></i>Quotes</a>
+      <a data-tab="contacts" href="/admin/data.html#contacts"><i class="vw-i vw-i-contacts"></i>Contact messages</a>
+      <a data-tab="customers" href="/admin/data.html#customers"><i class="vw-i vw-i-customers"></i>Customers</a>
+    </nav>
+  </header>
+
+  <main class="vwdt-main">
+    <div class="vwdt-head">
+      <h1><span id="t-title">Quotes</span> <span class="vwdt-count" id="t-count">…</span></h1>
+      <button class="vwdt-btn ghost" id="t-csv" type="button">⬇ Download CSV</button>
+    </div>
+    <div class="vwdt-tabs" id="t-tabs">
+      <a data-tab="quotes" href="#quotes"><i class="vw-i vw-i-quotes"></i>Quotes</a>
+      <a data-tab="contacts" href="#contacts"><i class="vw-i vw-i-contacts"></i>Contact messages</a>
+      <a data-tab="customers" href="#customers"><i class="vw-i vw-i-customers"></i>Customers</a>
+    </div>
+    <form class="vwdt-bar" id="t-filter">
+      <label class="vwdt-search">Search<input type="search" id="t-q" placeholder="Name, email, product, company, country…" autocomplete="off"></label>
+      <label>From<input type="date" id="t-from"></label>
+      <label>To<input type="date" id="t-to"></label>
+      <button class="vwdt-btn ghost" type="button" id="t-clear">Clear</button>
+    </form>
+    <section class="vwdt-card">
+      <div class="vwdt-scroll"><table class="vwdt-table"><thead id="t-head"></thead><tbody id="t-body"></tbody></table><div id="t-state"></div></div>
+      <div class="vwdt-pager" id="t-pager"></div>
+    </section>
+  </main>
+
+  <div class="vwdt-shade" id="d-shade"></div>
+  <aside class="vwdt-drawer" id="d" aria-hidden="true" aria-label="Details">
+    <div class="vwdt-dh"><h2 id="d-title"></h2><button class="vwdt-x" id="d-x" type="button" aria-label="Close">×</button></div>
+    <div class="vwdt-db" id="d-body"></div>
+    <div class="vwdt-df"><button class="vwdt-btn ghost" id="d-copy" type="button">Copy email</button><a class="vwdt-btn" id="d-mail" href="#">Reply by email</a></div>
+  </aside>
+  <script src="/admin/data.js"></script>
+</body>
+</html>
