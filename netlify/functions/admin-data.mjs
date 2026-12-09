@@ -85,37 +85,46 @@ async function formSubmissions(formName) {
 // ---------- normalisers ----------
 const s = (v) => (v == null ? '' : String(v).trim());
 const fullName = (a, b) => [s(a), s(b)].filter(Boolean).join(' ');
+// quote list items: [{part_no, brand, quantity, url}]; items_text = one readable line (search + CSV)
+const mkItems = (arr) => (Array.isArray(arr) ? arr : []).slice(0, 100).map((i) => ({ part_no: s(i.part_no), brand: s(i.brand), quantity: Number(i.quantity ?? i.qty) || 0, url: s(i.url) })).filter((i) => i.part_no);
+const itemsText = (items) => items.map((i) => `${i.part_no}${i.brand ? ' (' + i.brand + ')' : ''} x${i.quantity}`).join('; ');
+function nfItems(d) { try { return mkItems(JSON.parse(d.items_json || '[]')); } catch (e) { return []; } }
 function nfQuote(x) {
   const d = x.data || {};
   return {
     id: 'nf-' + x.id, created_at: x.created_at, name: s(d.name) || fullName(d.first_name, d.last_name), email: s(d.email).toLowerCase(), phone: s(d.phone_number),
     product: s(d.product_name), qty: s(d.quantity), company: s(d.company_name), country: s(d.country), message: s(d.message), source: 'guest', status: '',
     address: [s(d.address), s(d.city), s(d.postal_code)].filter(Boolean).join(', '), registration_number: s(d.company_registration_number),
+    items: nfItems(d),
   };
 }
-function sbQuote(q, user, prof) {
+function sbQuote(q, user, prof, items) {
   const p = prof || {};
   return {
     id: 'sb-' + q.id, created_at: q.created_at, name: fullName(p.first_name, p.last_name), email: s(user && user.email).toLowerCase(), phone: s(p.phone),
     product: s(q.product), qty: s(q.qty), company: s(p.company), country: s(p.country), message: s(q.message), source: 'account', status: s(q.status),
     address: [s(p.address), s(p.city), s(p.postal_code)].filter(Boolean).join(', '), registration_number: s(p.company_registration_number),
+    items: items || [],
   };
 }
 
 async function loadQuotes() {
-  const [qs, users, profs, subs] = await Promise.all([sbTable('quotes', 'created_at.desc'), sbUsers(), sbTable('profiles'), formSubmissions('quote')]);
+  // quote_items exists only after supabase/migrations/003_quote_items.sql: until then (or on any error) quotes are shown without items
+  const [qs, users, profs, subs, qi] = await Promise.all([sbTable('quotes', 'created_at.desc'), sbUsers(), sbTable('profiles'), formSubmissions('quote'), sbTable('quote_items', 'position.asc').catch(() => [])]);
+  const byQuote = new Map();
+  for (const r of qi) { if (!byQuote.has(r.quote_id)) byQuote.set(r.quote_id, []); byQuote.get(r.quote_id).push(r); }
   const uById = new Map(users.map((u) => [u.id, u]));
   const pById = new Map(profs.map((p) => [p.id, p]));
-  const account = qs.map((q) => sbQuote(q, uById.get(q.user_id), pById.get(q.user_id)));
+  const account = qs.map((q) => sbQuote(q, uById.get(q.user_id), pById.get(q.user_id), mkItems(byQuote.get(q.id) || [])));
   const guest = subs.map(nfQuote);
   // a logged-in customer's quote is saved in Supabase AND posted to Netlify Forms: match on email + product + created time (5 min) and keep one row
   const used = new Set();
   for (const a of account) {
     const t = Date.parse(a.created_at);
     const i = guest.findIndex((g, idx) => !used.has(idx) && g.email === a.email && g.product.toLowerCase() === a.product.toLowerCase() && Math.abs(Date.parse(g.created_at) - t) < 5 * 60 * 1000);
-    if (i >= 0) { used.add(i); const g = guest[i]; for (const k of ['name', 'phone', 'company', 'country', 'address', 'registration_number']) if (!a[k]) a[k] = g[k]; if (!a.message) a.message = g.message; }
+    if (i >= 0) { used.add(i); const g = guest[i]; for (const k of ['name', 'phone', 'company', 'country', 'address', 'registration_number']) if (!a[k]) a[k] = g[k]; if (!a.message) a.message = g.message; if (!a.items.length) a.items = g.items; }
   }
-  return [...account, ...guest.filter((_, i) => !used.has(i))].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+  return [...account, ...guest.filter((_, i) => !used.has(i))].map((r) => ({ ...r, items_count: r.items.length, items_text: itemsText(r.items) })).sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
 }
 async function loadContacts() {
   const subs = await formSubmissions('contact');
@@ -153,7 +162,9 @@ function mockRows(type) {
     const created_at = new Date(now - i * 7.3 * 3600e3).toISOString(), country = countries[(i * 7) % 10], phone = `+${30 + (i % 40)} 555 01${String(i).padStart(2, '0')}`;
     if (type === 'contacts') return { id: 'm' + i, created_at, name, email, phone, country, message: `Hello VW Impex, we need a price list and delivery times for ${products[i % 7]} and similar items. Please reply by email. (#${i})` };
     if (type === 'customers') return { id: 'c' + i, created_at, name, email, phone, company: co[i % 6], country, verified: i % 4 !== 0, email_confirmed_at: i % 4 ? created_at : '', last_sign_in_at: i % 3 ? created_at : '', quotes: i % 5, address: `${i + 1} Main Street, City, 1000${i}`, registration_number: i % 2 ? 'HRB ' + (10000 + i) : '' };
-    return { id: 'q' + i, created_at, name, email, phone, product: products[i % 7], qty: String(10 * (1 + (i % 9))), company: co[i % 6], country, message: i % 3 ? 'Need a quotation with best price and lead time.' : '', source: i % 2 ? 'account' : 'guest', status: i % 2 ? 'New' : '', address: '', registration_number: '' };
+    const nItems = i % 3 === 0 ? 0 : 1 + (i % 4);   // some old single-product quotes (no items), others with a quote list
+    const items = Array.from({ length: nItems }, (_, k) => ({ part_no: products[(i + k) % 7], brand: products[(i + k) % 7].split(' ')[0], quantity: 5 * (k + 1), url: '/product/mock-' + ((i + k) % 7) }));
+    return { id: 'q' + i, created_at, name, email, phone, product: nItems > 1 ? `${items[0].part_no} (+${nItems - 1} more)` : products[i % 7], qty: String(nItems ? items.reduce((t, x) => t + x.quantity, 0) : 10 * (1 + (i % 9))), company: co[i % 6], country, message: i % 3 ? 'Need a quotation with best price and lead time.' : '', source: i % 2 ? 'account' : 'guest', status: i % 2 ? 'New' : '', address: '', registration_number: '', items, items_count: nItems, items_text: itemsText(items) };
   });
 }
 
@@ -166,7 +177,7 @@ function filterRows(rows, { q, from, to }) {
     const t = Date.parse(r.created_at);
     if (t0 != null && t < t0) return false;
     if (t1 != null && t > t1) return false;
-    return !needle || Object.values(r).some((v) => String(v).toLowerCase().includes(needle));
+    return !needle || Object.entries(r).some(([k, v]) => k !== 'items' && String(v).toLowerCase().includes(needle));
   });
 }
 

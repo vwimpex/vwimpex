@@ -1,5 +1,6 @@
 import { bearingSvg } from './bearing-ill.js';
 import { guardNative, NATIVE_FORMS } from './form-busy.js';
+import { initQuoteList, initQuotePage, initThankYou, aqButton as aq } from './quote-list.js';
 // VW Impex – site interactions (no dependencies)
 
 // Sticky header shadow
@@ -94,7 +95,7 @@ document.querySelectorAll('[data-product-browser]').forEach(async (box) => {
       (specs ? `<ul class="spec-list">${specs.split('|').map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : '') +
       (price ? `<p class="price" data-inr="${esc(price)}">₹${Number(price).toLocaleString('en-IN')}</p>` : '') +
       `<ul class="pcard-points"><li>${icon('check')} Availability: <strong>Sourced to Order</strong></li><li>${icon('truck')} <strong>Standard Dispatch:</strong> 7–9 Business Days</li><li>${icon('tag')} <strong>Get a Quote</strong> for Exact Pricing &amp; Lead Time</li></ul>` +
-      `<a class="btn btn-primary" href="${quote}?product=${encodeURIComponent(brand + ' ' + part)}" rel="nofollow">Get A Quote</a></div></article>`;
+      `<div class="pcard-act"><a class="btn btn-primary" href="${quote}?product=${encodeURIComponent(brand + ' ' + part)}" rel="nofollow">Get A Quote</a>${aq(slug, brand, part)}</div></div></article>`;
   };
   async function filter() {
     const t = norm(q && q.value), b = brandSel ? brandSel.value : '';
@@ -138,6 +139,9 @@ if (qProduct) {
   if (v && !qProduct.value) qProduct.value = v;
   if (qQty && !qQty.value && (v || sp.has('qty'))) qQty.value = /^\d{1,6}$/.test(n) && +n > 0 ? String(+n) : '1';
 }
+
+// Quote list (cart): Add-to-quote buttons, header badge, /getQuote list editor (must init BEFORE the busy-button guard below), /thank-you
+initQuoteList(); initQuotePage(); initThankYou();
 
 // Native POST forms (Netlify Forms /thank-you, or own-server /api/form), found by form name (list in form-busy.js): busy button + no double send
 document.querySelectorAll(NATIVE_FORMS).forEach((f) => guardNative(f, { text: 'Sending…' }));
@@ -229,7 +233,7 @@ try { if (localStorage.getItem('vw-editor')) document.querySelectorAll('[data-ed
     const shown = rows.slice(0, 100);
     prodEl.innerHTML = shown.length ? '<h3 class="sg-title">Products</h3><ul class="browser-list">' + shown.map((r) =>
       `<li class="browser-item"><a class="browser-name" href="/product/${esc(r[0])}"><strong>${esc(r[1])}</strong> ${esc(r[2])} <span class="muted">· ${esc(r[3])}</span></a>` +
-      `<span class="browser-dims">${r[4] ? esc(r[4]) : ''}</span><a class="btn btn-ghost btn-sm" href="${box.dataset.quote}?product=${encodeURIComponent(r[1] + ' ' + r[2])}" rel="nofollow">Get a Quote</a></li>`).join('') + '</ul>' : '';
+      `<span class="browser-dims">${r[4] ? esc(r[4]) : ''}</span><a class="btn btn-ghost btn-sm" href="${box.dataset.quote}?product=${encodeURIComponent(r[1] + ' ' + r[2])}" rel="nofollow">Get a Quote</a>${aq(r[0], r[1], r[2], 'btn-sm')}</li>`).join('') + '</ul>' : '';
     status.textContent = rows.length ? (rows.length > 100 ? `Showing 100 of ${rows.length.toLocaleString('en-IN')} parts – type more of the part number to narrow down.` : `${rows.length} part${rows.length > 1 ? 's' : ''} found.`)
       : (part.length >= 1 ? 'No part number matches “' + q + '”.' : '');
     if (rows.length && short) status.textContent += ' Type one more character of the part number to see longer part numbers.';

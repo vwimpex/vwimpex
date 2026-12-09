@@ -142,7 +142,7 @@
           <input type="text" inputmode="numeric" value="1" aria-label="Quantity" data-qty-input maxlength="6">
           <button type="button" data-qty-inc aria-label="Increase quantity">{{ partial "icon.html" (dict "name" "plus" "size" 16) }}</button>
         </div>
-        <a class="btn btn-accent btn-lg pd-quote" href="{{ $quote }}" data-quote="{{ $quote }}" rel="nofollow">Get a Quote</a>
+        <a class="btn btn-accent btn-lg pd-quote" href="{{ $quote }}" data-quote="{{ $quote }}" rel="nofollow">Get a Quote</a><button type="button" class="btn btn-ghost btn-lg aq" data-aq data-id="{{ $p.slug }}" data-part="{{ $p.part }}" data-brand="{{ $p.brand }}" data-url="{{ printf "/product/%s" $p.slug | relURL }}" data-qty-from="[data-qty-input]" aria-pressed="false"><span class="aq-t">Add to quote</span></button>
         <a class="pd-ico" href="{{ $mailto }}" aria-label="Email us about {{ $name }}" title="Email">{{ partial "icon.html" (dict "name" "mail" "size" 20) }}</a>
         <a class="pd-ico pd-ico-wa" href="{{ $wa }}" data-wa="{{ $waText }}" target="_blank" rel="noopener" aria-label="WhatsApp us about {{ $name }}" title="WhatsApp">{{ partial "icon.html" (dict "name" "whatsapp" "size" 20) }}</a>
       </div>

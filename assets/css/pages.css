@@ -227,3 +227,4 @@
 .quotes-table th, .quotes-table td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); }
 .quotes-table th { color: var(--muted); font-weight: 600; font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; }
 @media (max-width: 900px) { .account { grid-template-columns: 1fr; } }
+.quote-items { margin: 0; padding-left: 18px; }

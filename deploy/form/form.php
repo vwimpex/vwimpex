@@ -17,6 +17,7 @@ declare(strict_types=1);
 const FORMS = [   // field => [label, required, max length, type]
     'quote' => ['path' => '/getQuote', 'fields' => [
         'product_name' => ['Product', 1, 200, 'text'], 'quantity' => ['Quantity', 1, 10, 'int'], 'message' => ['Message', 1, 4000, 'multi'],
+        'items' => ['Items', 0, 12000, 'multi'], 'items_json' => ['Items (JSON)', 0, 20000, 'text'],
         'first_name' => ['First name', 1, 80, 'text'], 'last_name' => ['Last name', 1, 80, 'text'],
         'email' => ['Email', 1, 254, 'email'], 'phone_number' => ['Phone', 1, 30, 'phone'],
         'company_name' => ['Company', 0, 150, 'text'], 'company_registration_number' => ['Company reg. no.', 0, 60, 'text'],
@@ -28,7 +29,7 @@ const FORMS = [   // field => [label, required, max length, type]
     ]],
 ];
 const CSV_COLS = ['time', 'ip', 'form', 'product_name', 'quantity', 'name', 'first_name', 'last_name', 'email', 'phone_number', 'company_name',
-    'company_registration_number', 'address', 'city', 'postal_code', 'country', 'message', 'referer', 'user_agent'];
+    'company_registration_number', 'address', 'city', 'postal_code', 'country', 'message', 'items', 'referer', 'user_agent'];
 
 function cfg(): array {
     static $c = null;

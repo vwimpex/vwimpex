@@ -99,3 +99,33 @@ a.chip:hover { border-color: var(--primary); color: var(--primary); }
 @keyframes btn-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .btn-spin { animation-duration: 2.4s; } }
 .form [aria-disabled="true"] { pointer-events: none; opacity: .75; }
+
+/* Quote list: "Add to quote" buttons, header badge, toast, /getQuote list (assets/js/quote-list.js) */
+.pcard-act { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.aq { min-height: 44px; }
+.aq.is-added { background: var(--primary-50); border-color: var(--primary); color: var(--primary); }
+.aq:focus-visible, .ql-x:focus-visible, .ql-btn:focus-visible { outline: 3px solid color-mix(in srgb, var(--primary) 45%, transparent); outline-offset: 2px; }
+.ql-btn { position: relative; width: 44px; height: 44px; }
+.ql-count { position: absolute; top: -4px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 11px; font-weight: 700; line-height: 20px; text-align: center; box-shadow: 0 0 0 2px #fff; }
+.ql-toast { position: fixed; left: 50%; bottom: 24px; z-index: 200; max-width: calc(100vw - 32px); padding: 12px 20px; border-radius: 12px; background: var(--ink); color: #fff; font-weight: 600; box-shadow: var(--shadow-lg); transform: translate(-50%, 24px); opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; }
+.ql-toast.is-on { opacity: 1; transform: translate(-50%, 0); }
+.ql-toast.is-bad { background: var(--accent); }
+@media (prefers-reduced-motion: reduce) { .ql-toast { transition: none; } }
+
+.ql { margin-bottom: 22px; padding: 18px 20px; border: 1px solid var(--line); border-radius: 14px; background: #f8fbfc; }
+.ql-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.ql-head h2 { margin: 0; font-size: 1.15rem; }
+.ql-items { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 8px; }
+.ql-item { display: grid; grid-template-columns: 1fr 110px 44px; gap: 10px; align-items: center; padding: 8px 10px 8px 14px; background: #fff; border: 1px solid var(--line); border-radius: 12px; }
+.ql-main { display: grid; min-width: 0; }
+.ql-name { font-weight: 700; overflow-wrap: anywhere; }
+.ql-brand { color: var(--muted); }
+.ql-qty, .ql-add-row input { min-height: 44px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; font: inherit; width: 100%; box-sizing: border-box; background: #fff; }
+.ql-x { width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent; color: var(--muted); font-size: 24px; line-height: 1; cursor: pointer; }
+.ql-x:hover { background: var(--accent-50); color: var(--accent); }
+.ql-add label { display: block; margin-bottom: 6px; font-weight: 600; font-size: .9rem; }
+.ql-add-row { display: grid; grid-template-columns: 1fr 110px auto; gap: 10px; }
+@media (max-width: 640px) { .ql-add-row { grid-template-columns: 1fr 100px; } .ql-add-row .btn { grid-column: 1 / -1; } .ql-item { grid-template-columns: 1fr 90px 44px; } }
+.ql-sent { margin-top: 24px; padding: 16px 20px; border: 1px solid var(--line); border-radius: 12px; background: #f8fbfc; }
+.ql-sent h2 { margin: 0 0 8px; font-size: 1.1rem; }
+.ql-sent ol { margin: 0; padding-left: 20px; }

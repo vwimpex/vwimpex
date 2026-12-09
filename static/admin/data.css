@@ -70,3 +70,8 @@
   .vwdt-scroll { max-height: none; }
   .vwd-nav a { padding: 12px 10px; font-size: 14px; }
 }
+
+.vwdt-h3 { margin: 22px 0 8px; font-size: 14px; text-transform: uppercase; letter-spacing: .04em; color: #6b7b88; }
+.vwdt-items { width: 100%; border-collapse: collapse; font-size: 14px; }
+.vwdt-items th { text-align: left; font-size: 12px; color: #6b7b88; padding: 6px 8px; border-bottom: 1px solid var(--vw-line); }
+.vwdt-items td { padding: 8px; border-bottom: 1px solid var(--vw-line); vertical-align: top; word-break: break-word; }

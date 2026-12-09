@@ -14,8 +14,8 @@
     quotes: { title: 'Quotes', empty: 'No quotes yet', cols: [
       ['Date', function (r) { return fmtDate(r.created_at); }], ['Name', function (r) { return esc(r.name || '—'); }, 'strong'], ['Email', function (r) { return esc(r.email || '—'); }],
       ['Product', function (r) { return esc(r.product || '—'); }], ['Qty', function (r) { return esc(r.qty || '—'); }], ['Company', function (r) { return esc(r.company || '—'); }],
-      ['Country', function (r) { return esc(r.country || '—'); }], ['Source', function (r) { return pill(r.source, r.source === 'guest' ? 'guest' : ''); }]],
-      fields: [['Date', 'created_at', fmtDT], ['Name', 'name'], ['Email', 'email'], ['Phone', 'phone'], ['Product', 'product'], ['Quantity', 'qty'], ['Company', 'company'], ['Registration no.', 'registration_number'],
+      ['Country', function (r) { return esc(r.country || '—'); }], ['Items', function (r) { return r.items && r.items.length ? pill(r.items.length + (r.items.length === 1 ? ' item' : ' items')) : '—'; }], ['Source', function (r) { return pill(r.source, r.source === 'guest' ? 'guest' : ''); }]],
+      fields: [['Date', 'created_at', fmtDT], ['Name', 'name'], ['Email', 'email'], ['Phone', 'phone'], ['Product', 'product'], ['Quantity', 'qty'], ['Items', 'items_text'], ['Company', 'company'], ['Registration no.', 'registration_number'],
         ['Country', 'country'], ['Address', 'address'], ['Message', 'message'], ['Source', 'source'], ['Status', 'status']] },
     contacts: { title: 'Contact messages', empty: 'No contact messages yet', cols: [
       ['Date', function (r) { return fmtDate(r.created_at); }], ['Name', function (r) { return esc(r.name || '—'); }, 'strong'], ['Email', function (r) { return esc(r.email || '—'); }],
@@ -102,6 +102,11 @@
       var v = r[f[1]]; if (v === '' || v == null) return '';
       return '<dt>' + f[0] + '</dt><dd>' + esc(f[2] ? f[2](v) : v) + '</dd>';
     }).join('') + '</dl>';
+    if (tab === 'quotes' && r.items && r.items.length) {   // full quote list as a table
+      $('d-body').innerHTML = $('d-body').innerHTML.replace(/<dt>Items<\/dt><dd>[\s\S]*?<\/dd>/, '') +
+        '<h3 class="vwdt-h3">Quote list (' + r.items.length + ')</h3><table class="vwdt-items"><thead><tr><th>#</th><th>Part no.</th><th>Brand</th><th>Qty</th></tr></thead><tbody>' +
+        r.items.map(function (i, n) { return '<tr><td>' + (n + 1) + '</td><td>' + esc(i.part_no) + '</td><td>' + esc(i.brand || '—') + '</td><td>' + esc(i.quantity) + '</td></tr>'; }).join('') + '</tbody></table>';
+    }
     var mail = $('d-mail');
     mail.href = r.email ? 'mailto:' + encodeURIComponent(r.email).replace(/%40/g, '@') + (tab === 'quotes' ? '?subject=' + encodeURIComponent('Your quote request: ' + (r.product || '')) : tab === 'contacts' ? '?subject=' + encodeURIComponent('Re: your message to VW Impex') : '') : '#';
     mail.style.display = r.email ? '' : 'none'; $('d-copy').style.display = r.email ? '' : 'none'; $('d-copy').textContent = 'Copy email';

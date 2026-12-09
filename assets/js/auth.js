@@ -5,6 +5,7 @@ const SB_SRC = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/
 const SB_SRI = 'sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV';
 const KEY = 'vw-auth';                                   // localStorage key of the session (also read by the inline script in <head>)
 import { guardSubmit, guardClick } from './form-busy.js';
+import { getList } from './quote-list.js';
 const $ = (s, r = document) => r.querySelector(s);
 const cfg = $('meta[name="vw-supabase"]');
 const hasSession = () => { try { return !!localStorage.getItem(KEY); } catch (e) { return false; } };
@@ -176,14 +177,26 @@ if (account) (async () => {
     show($('[data-auth-saved]'));
     return 'saved';                                  // button shows "Saved ✓" for 2 s
   }, { text: 'Saving…' });
-  const { data: q, error: qe } = await sb.from('quotes').select('id,product,qty,status,created_at').order('created_at', { ascending: false }).limit(100);
+  // with the items of each quote; falls back to the plain columns if quote_items does not exist yet (migration 003)
+  let { data: q, error: qe } = await sb.from('quotes').select('id,product,qty,status,created_at,quote_items(part_no,brand,quantity,position)').order('created_at', { ascending: false }).limit(100);
+  if (qe) ({ data: q, error: qe } = await sb.from('quotes').select('id,product,qty,status,created_at').order('created_at', { ascending: false }).limit(100));
   if (qe) return show($('[data-quotes-empty]'));
   if (!q.length) return show($('[data-quotes-empty]'));
   const tb = $('[data-quotes]');
   q.forEach((r) => {
     const tr = document.createElement('tr');
+    const items = (r.quote_items || []).slice().sort((a, b) => a.position - b.position);
     [new Date(r.created_at).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }), r.product, String(r.qty), r.status]
-      .forEach((t) => { const td = document.createElement('td'); td.textContent = t; tr.appendChild(td); });   // textContent: never innerHTML
+      .forEach((t, ci) => {
+        const td = document.createElement('td'); td.textContent = t;   // textContent: never innerHTML
+        if (ci === 1 && items.length) {                                // product cell = every item of the quote (old quotes without items keep the single product)
+          td.textContent = '';
+          const ul = document.createElement('ul'); ul.className = 'quote-items';
+          items.forEach((i) => { const li = document.createElement('li'); li.textContent = `${i.part_no}${i.brand ? ' (' + i.brand + ')' : ''} × ${i.quantity}`; ul.appendChild(li); });
+          td.appendChild(ul);
+        }
+        tr.appendChild(td);
+      });
     tb.appendChild(tr);
   });
   show($('[data-quotes-wrap]'));
@@ -208,7 +221,19 @@ if (fQuote && hasSession()) (async () => {
     // fill ONLY the profile fields that are still empty (never overwrite what the customer saved in My account)
     const patch = {};
     Object.entries(QMAP).forEach(([f, col]) => { const v = (fQuote.elements[f]?.value || '').trim(); if (v && !(p && p[col])) patch[col] = v.slice(0, 300); });
-    const jobs = [sb.from('quotes').insert(row).then((r) => { if (r.error) console.warn('Quote not saved to your account:', r.error.message); })];
+    // the quote list (assets/js/quote-list.js) is saved as quote_items. If supabase/migrations/003_quote_items.sql has not been run yet, only the items fail (warning): the quote itself is still saved and the form still goes out.
+    const list = getList();
+    const saveQuote = async () => {
+      const r = await sb.from('quotes').insert(row).select('id').maybeSingle();
+      if (r.error) return console.warn('Quote not saved to your account:', r.error.message);
+      if (!list.length || !r.data?.id) return;
+      try {
+        const rows = list.map((i, n) => ({ quote_id: r.data.id, part_no: i.part_no.slice(0, 300), brand: (i.brand || '').slice(0, 200) || null, url: (i.url || '').slice(0, 500) || null, quantity: i.qty, position: n }));
+        const r2 = await sb.from('quote_items').insert(rows);
+        if (r2.error) console.warn('Quote items not saved to your account:', r2.error.message);
+      } catch (err) { console.warn('Quote items not saved:', err); }
+    };
+    const jobs = [saveQuote().catch((err) => console.warn('Quote not saved to your account:', err))];
     if (Object.keys(patch).length) jobs.push(sb.from('profiles').upsert({ id: uid, ...patch }, { onConflict: 'id' }).then((r) => { if (r.error) console.warn('Profile not updated:', r.error.message); }));
     try { await Promise.race([Promise.all(jobs), new Promise((r) => setTimeout(r, 4000))]); } catch (err) { console.warn('Supabase save failed:', err); }   // never blocks the real form
     fQuote.submit();   // native submit -> Netlify Form -> admin email

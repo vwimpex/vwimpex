@@ -3,9 +3,20 @@
 <section class="section section-tight">
   <div class="container contact-layout contact-layout-reverse">
     <div class="card form-card">
+      {{- /* Quote list (assets/js/quote-list.js): outside the <form> so Enter in a quantity box never submits it */}}
+      <section class="ql" data-ql-box aria-labelledby="ql-h">
+        <div class="ql-head" data-ql-head hidden><h2 id="ql-h">Your quote list <span data-ql-n></span></h2><button type="button" class="btn btn-ghost btn-sm" data-ql-clear>Clear all</button></div>
+        <ul class="ql-items" data-ql-items></ul>
+        <p class="form-error" data-ql-error role="alert" hidden></p>
+        <div class="ql-add"><label for="ql-part">Quoting several parts? Add them here</label>
+          <div class="ql-add-row"><input id="ql-part" data-ql-part type="text" placeholder="Part no. / product, e.g. SKF 6205-2RS" maxlength="200" autocomplete="off"><input data-ql-addqty type="number" min="1" max="99999" step="1" inputmode="numeric" value="1" aria-label="Quantity"><button type="button" class="btn btn-ghost" data-ql-add>+ Add another product</button></div>
+        </div>
+      </section>
       {{ if eq (getenv "HUGO_FORMS") "netlify" -}}<form name="quote" method="POST" action="{{ "/thank-you" | relURL }}" data-netlify="true" netlify-honeypot="company_website" class="form"><input type="hidden" name="form-name" value="quote">{{- else -}}<form name="quote" method="POST" action="/api/form" class="form" data-lead-form><input type="hidden" name="form" value="quote">{{- end }}
         <p class="form-error" data-form-error role="alert" hidden></p>
         <p class="hidden-field"><label>Leave empty <input name="company_website"></label></p>
+        {{- /* quote list sent with the form: readable text + JSON (static fields so Netlify detects them) */}}
+        <textarea name="items" hidden aria-hidden="true" tabindex="-1"></textarea><textarea name="items_json" hidden aria-hidden="true" tabindex="-1"></textarea>
 
         <fieldset>
           <legend><span class="step">1</span> Product details</legend>
