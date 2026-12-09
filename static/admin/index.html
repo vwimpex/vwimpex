@@ -7,6 +7,7 @@
   <title>VW Impex | Content Manager</title>
   <!-- VW Impex branding for the admin UI (blocks are commented in the file) -->
   <link rel="stylesheet" href="/admin/admin.css">
+  <link rel="stylesheet" href="/admin/data.css">
   <!-- Login: Netlify Identity (invite editors in Netlify → Site → Identity) -->
   <script src="https://identity.netlify.com/v1/netlify-identity-widget.js"></script>
 </head>
@@ -46,6 +47,26 @@
         a.appendChild(document.createTextNode('Dashboard'));
         ul.insertBefore(li, first);                          // before the first tab, so the logo stays at the far left
       }
+      // Quotes / Contact messages / Customers (private data pages, /admin/data.html): same trick, added AFTER the Dashboard link
+      var DATA = [['quotes', 'Quotes'], ['contacts', 'Contact messages'], ['customers', 'Customers']];
+      function addData(listSel) {
+        var ul = document.querySelector(listSel), dash = ul && ul.querySelector('[data-vw-dash]');
+        if (!dash || ul.querySelector('[data-vw-data]')) return;
+        var ref = dash;
+        DATA.forEach(function (d) {
+          var li = dash.cloneNode(true); li.removeAttribute('data-vw-dash'); li.setAttribute('data-vw-data', d[0]);
+          var a = li.querySelector('a'); a.setAttribute('href', '/admin/data.html#' + d[0]);
+          var icon = a.firstElementChild;
+          if (icon) icon.innerHTML = '<i class="vw-i vw-i-' + d[0] + '" style="margin:0;width:18px;height:18px"></i>';
+          while (a.lastChild && a.lastChild !== icon) a.removeChild(a.lastChild);
+          a.appendChild(document.createTextNode(d[1]));
+          ul.insertBefore(li, ref.nextSibling); ref = li;
+        });
+      }
+      new MutationObserver(function () {
+        addData('[class*="AppHeaderNavList"]');
+        addData('[class*="SidebarNavList"]');
+      }).observe(document.documentElement, { childList: true, subtree: true });
       new MutationObserver(function () {
         add('[class*="AppHeaderNavList"]');
         add('[class*="SidebarNavList"]');

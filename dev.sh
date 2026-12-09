@@ -37,6 +37,9 @@ export HUGO_FORMS="${HUGO_FORMS:-netlify}"
 # customer accounts (Supabase): public URL + publishable key for local testing, see README
 [[ -f supabase.env ]] && source supabase.env
 PORT="${PORT:-1313}"
+# admin data tabs (Quotes / Contacts / Customers): mock-data function server on :8889 (fake data only, no secrets), stopped when dev.sh ends
+node scripts/admin-data-dev.mjs & MOCK_PID=$!
+trap 'kill $MOCK_PID 2>/dev/null' EXIT
 echo "HUGO_PRODUCTS=$PRODUCTS"
 [[ -n "$ARG" && "$PRODUCTS" == *@* ]] && echo "Open: http://localhost:$PORT/product/$(basename "$ARG")"
-HUGO_PRODUCTS="$PRODUCTS" exec hugo server --port "$PORT" --disableFastRender
+HUGO_PRODUCTS="$PRODUCTS" hugo server --port "$PORT" --disableFastRender
