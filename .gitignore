@@ -32,3 +32,8 @@ static/admin/preview.css
 
 # Netlify function secrets for local runs (never commit)
 .env
+
+# bulk product import: client sheets, check reports and batches waiting for approval (never commit)
+imports/samples/
+imports/reports/
+imports/staging/

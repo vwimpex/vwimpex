@@ -1,7 +1,8 @@
 """Builds data/products/<category>.json from the admin export (+ crawl slugs when available).
 usage: build_products.py export.csv site_dir [crawl_slugs.json] [--only=<cat-slug>]
        build_products.py --from-data site_dir      no export: rebuild everything derived (brand lists, search index, lastmod-state) from the
-                                                  current data/products + data/catalog/old-site-extra.json "manual" (adds those records if missing)"""
+                                                  current data/products + data/catalog/old-site-extra.json "manual" (adds those records if missing)
+Both modes also add the records of data/catalog/imports/*.json (approved bulk imports)."""
 import csv, sys, json, re, collections, yaml, os
 exp, site = sys.argv[1], sys.argv[2]
 FROM_DATA = exp == '--from-data'
@@ -109,6 +110,11 @@ for r, cat, subs in pending:   # pass 2: brand + part in any category, then prod
 for m in extra.get('manual', []):
     if m['slug'] not in used and (not only or m['cat'] == only):
         used.add(m['slug']); out[m['cat']].append(m); stats['old_site_unlisted_manual'] += 1
+# data/catalog/imports/*.json: approved bulk-import batches, lists of records in the "manual" format (scripts/import_sheet.py, docs/import-template.md)
+for f in sorted(_g.glob(site + '/data/catalog/imports/*.json')):
+    for m in json.load(open(f, encoding='utf-8')):
+        if m['slug'] not in used and (not only or m['cat'] == only):
+            used.add(m['slug']); out[m['cat']].append(m); stats['imported'] += 1
 # desc_fix {slug: description}: corrections of the admin DESCRIPTION text (e.g. FAG 108-TVH-C3 says "Bearing No.11206-TVH"); applied on every import
 for _p in (x for items in out.values() for x in items):
     if _p['slug'] in extra.get('desc_fix', {}): _p['desc'] = extra['desc_fix'][_p['slug']]; stats['desc_fixed'] += 1
