@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Bulk Upload | VW Impex Content Manager</title>
+  <link rel="stylesheet" href="/admin/admin.css">
+  <link rel="stylesheet" href="/admin/data.css">
+  <link rel="stylesheet" href="/admin/bulk/bulk.css">
+  <!-- Login = the same Netlify Identity session as /admin/ (invite-only) -->
+  <script src="https://identity.netlify.com/v1/netlify-identity-widget.js"></script>
+</head>
+<body class="vwd-body">
+  <header class="vwd-header">
+    <a class="vwd-logo" href="/admin/dashboard.html"><img src="/images/uploads/logo.webp" alt="VW Impex"></a>
+    <nav class="vwd-nav">
+      <a href="/admin/dashboard.html">Dashboard</a>
+      <a href="/admin/#/">Content</a>
+      <a href="/admin/#/media">Media</a>
+      <a class="vwd-nav-active" href="/admin/bulk/">Bulk Upload</a>
+      <a href="/admin/data.html#quotes"><i class="vw-i vw-i-quotes"></i>Quotes</a>
+      <a href="/admin/data.html#contacts"><i class="vw-i vw-i-contacts"></i>Contact messages</a>
+      <a href="/admin/data.html#customers"><i class="vw-i vw-i-customers"></i>Customers</a>
+    </nav>
+  </header>
+
+  <main class="vwd-main vwb-main">
+    <h1>Bulk Upload</h1>
+    <ol class="vwb-steps" id="steps"><li>Upload</li><li>Check</li><li>Preview</li><li>Approve</li><li>Publish</li><li>Done</li></ol>
+    <p class="vwb-mode" id="mode" hidden></p>
+
+    <section class="vwd-card" id="s-wait"><p class="vwd-muted">Loading…</p></section>
+
+    <section class="vwd-card" id="s-login" hidden>
+      <h2>Log in to continue</h2>
+      <p>Bulk Upload is for invited editors only (the same login as the Content Manager).</p>
+      <button class="vwdt-btn" type="button" id="b-login">Log in</button>
+    </section>
+
+    <section class="vwd-card" id="s-upload" hidden>
+      <h2>1. Upload your sheet</h2>
+      <p>Excel (.xlsx) or CSV, up to 10 MB. Nothing is published until you approve it.</p>
+      <label class="vwb-drop" id="drop"><input type="file" id="file" accept=".xlsx,.csv"><b>Choose a file</b><span>or drop it here</span></label>
+      <p><a class="vwdt-btn ghost" href="/admin/bulk/product-import-template.xlsx" download>⬇ Download template</a></p>
+      <p class="vwb-msg" id="upload-msg" role="status"></p>
+    </section>
+
+    <section class="vwd-card" id="s-preview" hidden>
+      <h2 id="preview-title">3. Preview and approve</h2>
+      <p class="vwb-sum" id="preview-sum"></p>
+      <div class="vwd-table-wrap"><table class="vwd-table">
+        <thead><tr><th><input type="checkbox" id="pick-page" aria-label="Select all rows on this page"></th><th>Row</th><th>Status</th><th>Brand</th><th>Part number</th><th>Category / sub-category</th><th>Size</th><th>MRP</th><th></th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table></div>
+      <div class="vwb-pager" id="pager"></div>
+      <div class="vwb-actions">
+        <button class="vwdt-btn ghost" type="button" data-restart>Upload another file</button>
+        <button class="vwdt-btn ghost" type="button" id="b-recheck">Back to check</button>
+        <button class="vwdt-btn ghost" type="button" id="b-approve-sel">Approve selected (0)</button>
+        <button class="vwdt-btn" type="button" id="b-approve-all">Approve all</button>
+      </div>
+    </section>
+
+    <section class="vwd-card" id="s-publish" hidden>
+      <h2>5. Publish</h2>
+      <dl class="vwb-facts" id="facts"></dl>
+      <label class="vwb-branch" id="branch-row">Branch <input type="text" id="branch" spellcheck="false">
+        <small>main = the live site. Use a test branch such as bulk-test to check a Netlify branch deploy first.</small></label>
+      <p class="vwb-msg vwb-bad" id="block" role="alert" hidden></p>
+      <p class="vwb-msg" id="publish-msg" role="status"></p>
+      <div class="vwb-actions">
+        <button class="vwdt-btn ghost" type="button" id="b-back">Back</button>
+        <button class="vwdt-btn" type="button" id="b-publish">Publish</button>
+      </div>
+    </section>
+
+    <section class="vwd-card" id="s-done" hidden>
+      <h2>6. Done</h2>
+      <p class="vwb-big" id="done-sum"></p>
+      <p id="done-note" class="vwd-muted"></p>
+      <ul class="vwb-links" id="done-links"></ul>
+      <div class="vwb-actions"><button class="vwdt-btn" type="button" data-restart>Upload another file</button><a class="vwdt-btn ghost" href="/admin/dashboard.html">Dashboard</a></div>
+    </section>
+  </main>
+
+  <dialog class="vwb-dialog" id="check" aria-labelledby="check-title">
+    <h2 id="check-title">2. Check result</h2>
+    <p class="vwb-sum" id="check-sum"></p>
+    <div class="vwb-scroll" id="check-body"></div>
+    <div class="vwb-actions">
+      <button class="vwdt-btn ghost" type="button" id="b-report">⬇ Download error report</button>
+      <button class="vwdt-btn ghost" type="button" data-restart>Upload again</button>
+      <button class="vwdt-btn" type="button" id="b-continue">Continue</button>
+    </div>
+  </dialog>
+
+  <dialog class="vwb-dialog vwb-wide" id="one" aria-labelledby="one-title">
+    <div class="vwb-scroll" id="one-body"></div>
+    <div class="vwb-actions"><button class="vwdt-btn" type="button" id="b-close">Close</button></div>
+  </dialog>
+
+  <!-- libraries are served from this site (no CDN): SheetJS 0.20.3, js-yaml 4.1.0 -->
+  <script src="/admin/bulk/vendor/xlsx.full.min.js"></script>
+  <script src="/admin/bulk/vendor/js-yaml.min.js"></script>
+  <script src="/admin/bulk/core.js"></script>
+  <script src="/admin/bulk/publish.js"></script>
+  <script src="/admin/bulk/preview.js"></script>
+  <script src="/admin/bulk/app.js"></script>
+</body>
+</html>

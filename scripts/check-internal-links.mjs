@@ -65,8 +65,21 @@ function walkLd(page, v) {
   if (Array.isArray(v)) return v.forEach((x) => walkLd(page, x));
   if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) { if ((k === 'url' || k === 'item' || k === '@id') && typeof x === 'string') check(page, 'json-ld ' + k, x); else walkLd(page, x); }
 }
+// old-site URLs that redirect to another product (data/catalog/redirects.json): their page is only a redirect
+const redirects = (() => { try { return JSON.parse(fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), '../data/catalog/redirects.json'), 'utf8')); } catch { return {}; } })();
+const slugOf = (u) => u.replace(/^\/product\//, '').replace(/\/$/, '');
+let redirected = 0;
 for (const page of pages) {
   const html = fs.readFileSync(path.join(root, fileOf(page)), 'utf8');
+  const to = redirects[slugOf(page)];
+  const refresh = to && /<meta[^>]*http-equiv=["']?refresh["']?[^>]*url=([^"'\s>]+)/i.exec(html);
+  if (refresh) {   // passes only if it points to its target and the target page is in the build
+    redirected++; checked++;
+    const u = origin(refresh[1]);
+    if (slugOf(u) !== to || !u.startsWith('/product/')) fails.push([page, 'redirect', refresh[1], `redirects.json says /product/${to}`]);
+    else if (!real.has(u)) fails.push([page, 'redirect', refresh[1], 'the target page is not in this build']);
+    continue;
+  }
   const can = /<link[^>]*rel=["']?canonical["']?[^>]*href=["']?([^"'\s>]+)/.exec(html) || /<link[^>]*href=["']?([^"'\s>]+)["']?[^>]*rel=["']?canonical/.exec(html);
   if (!can) fails.push([page, 'canonical', '(none)', 'missing canonical']);
   else { const c = origin(can[1]) || '/'; if (c !== page) fails.push([page, 'canonical', can[1], `must be this page's own URL ${page}`]); }
@@ -75,7 +88,7 @@ for (const page of pages) {
   if (scope === 'main') { const a = html.indexOf('<main'), b = html.indexOf('</main>'); if (a >= 0 && b > a) body = html.slice(a, b); }
   for (const m of body.matchAll(/\shref=(?:"([^"]*)"|'([^']*)'|([^\s>]+))/g)) check(page, 'href', m[1] ?? m[2] ?? m[3] ?? '');
 }
-console.log(`${pages.length} pages · ${checked} URLs checked · ${skipped} point to pages not in this build (form OK) · ${fails.length} FAIL`);
+console.log(`${pages.length} pages (${redirected} redirects) · ${checked} URLs checked · ${skipped} point to pages not in this build (form OK) · ${fails.length} FAIL`);
 const seen = new Set();
 for (const f of fails) { const k = f[1] + f[2] + f[3]; if (seen.has(k) && fails.length > 40) continue; seen.add(k); console.log(`FAIL ${f[0]} ${f[1]} ${f[2]} → ${f[3]}`); if (seen.size > 40) { console.log('…'); break; } }
 process.exit(fails.length ? 1 : 0);

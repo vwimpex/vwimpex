@@ -38,6 +38,7 @@
 {{- with $clrTxt }}{{ $rows = $rows | append (dict "g" "design" "k" "Internal clearance" "v" . "ld" "Internal clearance") }}{{ end }}
 {{- $rows = $rows | append (dict "g" "com" "k" "Brand" "v" $p.brand) (dict "g" "com" "k" "Part number" "v" $p.part) (dict "g" "com" "k" "Category" "v" ($p.catName | default "")) }}
 {{- with $p.hsn }}{{ $rows = $rows | append (dict "g" "com" "k" "HSN code" "v" . "ld" "HSN code") }}{{ end }}
-{{- $rows = $rows | append (dict "g" "com" "k" "GST" "v" "18%") }}
+{{- $rows = $rows | append (dict "g" "com" "k" "GST" "v" (printf "%v%%" ($p.gst | default 18))) }}
+{{- with partial "pd-availability.html" $p.availability }}{{ $rows = $rows | append (dict "g" "com" "k" "Availability" "v" .) }}{{ end }}
 {{- with $p.moq }}{{ $rows = $rows | append (dict "g" "com" "k" "Minimum order" "v" .) }}{{ end }}
 {{- return (dict "unit" $unit "d" $dn.s "D" $Dn.s "B" $Bn.s "dn" ($dn.n | default 0.0) "Dn" ($Dn.n | default 0.0) "Bn" ($Bn.n | default 0.0) "wt" $wt "wtn" $wtn "wcode" $wcode "type" $type "rows" $rows) -}}

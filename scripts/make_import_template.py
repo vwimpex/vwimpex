@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Writes templates/product-import-template.xlsx (headers, highlighted required columns, dropdowns from the site data).
 usage: python3 scripts/make_import_template.py      (run again after adding categories or brands)"""
-import os
+import os, shutil
 import openpyxl
 from openpyxl.comments import Comment
 from openpyxl.styles import Alignment, Font, PatternFill
@@ -22,8 +22,8 @@ def build(path):
     lists = wb.create_sheet('Lists'); lists.sheet_state = 'hidden'
     values = {
         'category': [c['name'] for c in site['cats']],
-        'sub': sorted({s['name'] for c in site['cats'] for s in c['subcategories']}, key=str.lower),
-        'brand': sorted(site['brands'].values(), key=str.lower),
+        'sub': sorted({s[2][0] for c in site['cats'] for s in c['subs']}, key=str.lower),
+        'brand': sorted((b['title'] for b in site['brands'].values()), key=str.lower),
         'unit': ['MM', 'INCH'],
     }
     ref = {}
@@ -51,4 +51,6 @@ def build(path):
 
 if __name__ == '__main__':
     out = os.path.join(imp.SITE, 'templates/product-import-template.xlsx')
-    print('wrote templates/product-import-template.xlsx, dropdown entries:', build(out))
+    counts = build(out)
+    shutil.copyfile(out, os.path.join(imp.SITE, 'static/admin/bulk/product-import-template.xlsx'))   # served by /admin/bulk/
+    print('wrote templates/product-import-template.xlsx (+ copy in static/admin/bulk/), dropdown entries:', counts)

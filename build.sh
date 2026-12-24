@@ -11,6 +11,9 @@ HUGO="hugo --minify --gc -d $OUT"
 node --max-old-space-size=4096 scripts/build-related.mjs
 # hub pages for lists deeper than 50 pages (data/catalog/hubs.json, docs/hub-pages.md)
 python3 scripts/build_admin_stats.py .
+# Bulk Upload page: site index (all products) + the current data of every catalog product (used when a sheet updates one)
+python3 scripts/build_bulk_index.py .
+python3 scripts/build_pdata.py .
 python3 scripts/build_hubs.py
 python3 scripts/check_search_index.py   # every product in data must be in the search index (exits 1 and lists the missing slugs)
 rm -rf "$OUT"
@@ -27,7 +30,6 @@ for c in "${CHUNKS[@]}"; do
   echo "== products: $c"
   HUGO_PRODUCTS="$c" $HUGO --disableKinds sitemap,robotstxt,404
 done
-rm -rf "$OUT/pdata"   # every product has its own page here
 # sanity: every product page must come from this build (new template), none from an older one
 OLD="$(find "$OUT/product" -name '*.html' ! -newer "$START" 2>/dev/null | head -1)"; rm -f "$START"
 [[ -z "$OLD" ]] || { echo "ABORT: $OUT contains a page not made by this build ($OLD); public/ left untouched"; exit 1; }

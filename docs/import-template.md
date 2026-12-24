@@ -1,17 +1,10 @@
-# Bulk product import: sheet format and check mode
+# Bulk product upload
 
-Phase 1 (now): a sheet can be **checked** only. Nothing is published and nothing under `data/` is written.
-Phase 2 (not built): publishing approved batches.
+Upload an Excel/CSV sheet at **/admin/bulk/** (dashboard → Bulk Upload). Each approved row becomes a normal CMS product,
+`content/product/<slug>.md`, editable in Manage Products.
 
-## Commands
-
-```bash
-pip install openpyxl PyYAML                                   # once (openpyxl is not needed by the site build)
-python3 scripts/make_import_template.py                       # rebuild templates/product-import-template.xlsx
-python3 scripts/import_sheet.py imports/samples/X.xlsx        # check (--check is the default)
-python3 scripts/import_sheet.py --apply                       # "Not enabled yet: publishing comes in Phase 2"
-python3 -m unittest discover -s tests                         # tests
-```
+The field list, header names, limits and check messages are in **`static/admin/bulk/rules.json`**, read by the page
+(`core.js`) and by the command-line check (`scripts/import_sheet.py`). `tests/bulk.test.mjs` fails if the two disagree.
 
 ## File rules
 
@@ -22,67 +15,61 @@ python3 -m unittest discover -s tests                         # tests
 ## Columns
 
 Headers match after lowercasing and removing spaces and symbols (`PART NO.` = `partno`).
-**Exception:** `d` (inner) and `D` (outer diameter) differ only by case, so they are matched with their case.
+**Exception:** `d` (inner) and `D` (outer diameter) differ only by case.
 
-| Field | Required | Accepted headers |
-| --- | --- | --- |
-| Brand | **yes** | BRAND, Make, Manufacturer |
-| Part number | **yes** | PART NO, Part Number, PN, Item Code, Model, Bearing No |
-| Category | **yes** | CATEGORY, Main Category |
-| Sub-category | **yes** | SUB CATEGORY, Type, Product Type |
-| Name | auto | PRODUCT NAME, Name, Title. Empty: "Brand Part Sub-category" |
-| Description | | DESCRIPTION, Desc |
-| Technical details | | TECHNICAL DETAILS, Details, Specification, Remarks |
-| MRP | | MRP, Price, Rate, List Price. Empty or 0: price on request |
-| Discount 1 / 2 | | DISCOUNT 1, DISCOUNT 2 |
-| Inner diameter | | INNER DIAMETER, ID, d, Bore Dia |
-| Outer diameter | | OUTER DIAMETER, OD, D, Outside Dia |
-| Width | | WIDTH, B, W, Thickness |
-| Length | | LENGTH, L |
-| Unit of each size | | the size header + "MEASURE UNITS" or "UNIT" (mm or inch; empty: mm) |
-| Weight (kg) | | WEIGHT, Wt |
-| Cage, Seal, Bore, Lubrication | | CAGE, SEAL, BORE, LUBRICATION |
-| Minimum order qty | | MINIMUM ORDER QTY, MOQ. Empty: 1 |
-| Availability | | Availability, Stock |
-| HSN code | | HSN CODE, HSN |
-| GST | | TAXES (GST), GST |
-| PDF link | | PDF Link, Datasheet |
-| Image | | Image, Image URL, Photo |
+| CMS field | Label in Manage Products | Required | Sheet headers accepted |
+| --- | --- | --- | --- |
+| `brand` | Brand | **yes** | BRAND, Make, Manufacturer |
+| `part` | Part number | **yes** | PART NO, Part Number, PN, Item Code, Model, Bearing No |
+| `cat` | Category | **yes** | CATEGORY, Main Category |
+| `sub`, `subName` | Sub-category slug, Product type | **yes** | SUB CATEGORY, Type, Product Type |
+| `name` | Product name | auto: "Brand Part Sub-category" | PRODUCT NAME, Name, Title |
+| `desc` | Description | | DESCRIPTION, Desc |
+| `tech` | Technical details | | TECHNICAL DETAILS, Details, Specification, Remarks |
+| `price` | Price (INR, excl. GST) | empty or 0: price on request | MRP, Price, Rate, List Price |
+| `disc1`, `disc2` | Discount 1 / 2 (stored, not shown) | | DISCOUNT 1, DISCOUNT 2 |
+| `di` | Inner diameter | | INNER DIAMETER, ID, d, Bore Dia |
+| `do` | Outer diameter | | OUTER DIAMETER, OD, D, Outside Dia |
+| `w` | Width | | WIDTH, B, W, Thickness |
+| `l` | Length | | LENGTH, L |
+| (unit of each size) | | empty: mm | size header + "MEASURE UNITS" or "UNIT" (mm or inch) |
+| `kg` | Weight (kg) | | WEIGHT, Wt |
+| `cage`, `seal`, `bore`, `lub` | Cage, Seal, Bore, Lubrication | | CAGE, SEAL, BORE, LUBRICATION |
+| `moq` | Minimum order qty | empty: 1 | MINIMUM ORDER QTY, MOQ |
+| `availability` | Availability | 1: "In stock", 0: "On request", other text as given; empty: "Sourced to order" | Availability, Stock |
+| `hsn` | HSN code (4–8 digits) | | HSN CODE, HSN |
+| `gst` | GST % | empty: 18 | TAXES (GST), GST |
+| `pdf` | Datasheet PDF | full URL or /path | PDF Link, Datasheet |
+| `img` | Image | full URL or /path | Image, Image URL, Photo |
 
-Ignored: `SERIAL NO.`, `QUANTITY`. Other unknown columns are listed in the summary.
+Filled in automatically: `entry_type`, `title` ("BRAND - PART"), `slug` (`brand-category-part`).
+Ignored: `SERIAL NO.`, `QUANTITY`.
 
-**Accepted but not shown on the website today:** Discount 1 / 2, Availability (every page says "Sourced to order") and GST
-are checked but not put in the records. Name is kept in the record (`name`), but the templates build titles from
-brand, part, sub-category and sizes.
+Text typed ALL CAPS in the product name and sub-category is written in title case ("TIMING PULLEYS & BARS" →
+"Timing Pulleys & Bars"). Brand, part number, words with digits and short words without a vowel (HTD) stay as typed.
 
-Categories must already exist (`data/categories/*.yaml`). A sub-category or brand may be new (NOTE).
+## New, update, new brand, new sub-category
 
-## Checks
+- A row with the same brand + part number + category as a product on the site **updates** it (same URL).
+  Empty cells keep the current value; a cell cannot be cleared by a sheet (use Manage Products).
+- A new brand gets `content/brand/<slug>.md`, so Manage Products can select it.
+- A new sub-category is added to `data/categories/<parent>.yaml`; the parent is chosen on the check screen.
 
-| Level | Colour | Cases |
-| --- | --- | --- |
-| ERROR (row is not staged) | red | required value or column empty/missing; unknown category; duplicate brand + part in the file; text in a number field (sizes, weight, MRP, discounts, MOQ, HSN, GST); unit that is not mm or inch, or contradicting the value |
-| WARNING | yellow | optional value empty; size without unit; MRP 0. A column that is absent or empty on every row is reported once for the file, not on each row |
-| NOTE | blue | new sub-category or brand; part already on the site; the same technical text on 5 or more rows |
+## Limit
 
-Suggested fixes (trim spaces, make the name, MM for a missing unit, price on request) are listed in the report's
-"Suggested fixes" column. The sheet itself is not changed; the staged records have them applied.
+At most **2,000 CMS products** (`maxCmsProducts` in rules.json). The Netlify test build already has 51,423 files in
+`/product/` of about 54,000 allowed, and needs about 5 GB of memory. Raise the limit only after measuring again.
 
-## Output
+## Site index
 
-- `imports/reports/<name>-report.xlsx`: copy of the sheet + "Problems" and "Suggested fixes" columns, coloured cells, "File problems" tab
-- `imports/reports/<name>-summary.json`: counts per level and per check
-- `imports/staging/<name>.json`: would-be records, same format as `manual` in `data/catalog/old-site-extra.json`.
-  Slugs are `brand-category-part` (`-2`, `-3` … if taken). Ids follow the highest id in use.
+`scripts/build_bulk_index.py` writes `static/admin/bulk/site-index/` from the full catalog on every build
+(netlify.toml, build.sh, dev.sh). It is not in git. With plain `hugo server`, run the script once yourself.
 
-`imports/samples/`, `imports/reports/` and `imports/staging/` are git-ignored (client data).
+## Command-line check (optional, publishes nothing)
 
-## Phase 2: how a batch gets published (plan)
-
-1. An approved `imports/staging/<name>.json` is copied to `data/catalog/imports/`.
-2. `python3 scripts/build_products.py --from-data .` adds it to `data/products/`, search index, brand lists and lastmod state; commit these.
-   The Netlify build and `build.sh` do **not** run `build_products.py`, so a file in `data/catalog/imports/` alone changes nothing on the site.
-3. Before that, still to do:
-   - add each new sub-category to `data/categories/<category>.yaml` (and each new brand to `content/brand/`);
-   - `--from-data` only adds: a record whose slug is already in `data/products/` is skipped, so changing or removing an
-     imported product needs a full import from the admin export, or new code.
+```bash
+pip install openpyxl PyYAML
+python3 scripts/import_sheet.py imports/samples/X.xlsx     # report in imports/reports/, would-be files in imports/staging/X/
+python3 scripts/make_import_template.py                    # rebuild the template (both copies)
+python3 -m unittest discover -s tests && node --test tests/bulk.test.mjs
+```

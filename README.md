@@ -65,10 +65,23 @@ A product saved in the CMS always wins over the bulk data. **Hide this product**
 - **Currency switch** INR / USD in the top bar. Rate: CMS → Settings → USD rate.
 - **SEO**: product titles like the old site (`BRAND - PART | Sub-category | d × D × B mm`), generated meta descriptions,
   JSON-LD (Product, BreadcrumbList, Organization), sitemap index. Logic: `layouts/_partials/seo.html`.
-- Products added in the CMS appear on their page, category list and sitemap at once; in **search and brand lists**
-  only after the next run of `build_products.py` (step 4).
+- Products added in the CMS (or by Bulk Upload) appear on their page, category and brand lists, sitemap and search
+  after the next build.
+
+## Tests
+```bash
+python3 -m unittest discover -s tests     # sheet check (command line)
+node --test tests/bulk.test.mjs           # Bulk Upload page logic
+npm run test:e2e                          # product page in a browser: builds the sample site, desktop / tablet / mobile
+node tests/e2e_bulk.mjs                   # Bulk Upload end to end; needs hugo server + npx decap-server, writes and removes TESTBRAND files
+```
+The browser tests need playwright (`npm i --no-save playwright && npx playwright install chromium`).
 
 ## 4. Bulk product updates (Excel)
+**Up to 2,000 products: use Bulk Upload** (`/admin/bulk/`, see `docs/import-template.md`). Netlify: invite users under
+Identity, enable Git Gateway; for a test branch enable its branch deploy. Locally: `hugo server`, `npx decap-server`,
+`python3 scripts/build_bulk_index.py .`, then http://localhost:1313/admin/bulk/.
+
 For changes to hundreds/thousands of products use the admin export (Excel) instead of the CMS:
 ```bash
 # 1. Admin panel → Manage Products → Advance Search → Range 1–4000 → Export (repeat per range), put the .xlsx files in exports/

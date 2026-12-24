@@ -5,6 +5,7 @@
   "scripts": {
     "related": "node --max-old-space-size=4096 scripts/build-related.mjs",
     "dev": "npm run related && ./dev.sh",
-    "build": "npm run related && ./build.sh"
+    "build": "npm run related && ./build.sh",
+    "test:e2e": "node tests/e2e_product_page.mjs"
   }
 }

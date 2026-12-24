@@ -1,6 +1,6 @@
 """Tests for scripts/import_sheet.py with small fake sheets.  run: python3 -m unittest discover -s tests -v"""
-import contextlib, io, json, os, sys, tempfile, unittest
-import openpyxl
+import contextlib, glob, io, json, os, sys, tempfile, unittest
+import openpyxl, yaml
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'scripts'))
 import import_sheet as imp
@@ -8,8 +8,10 @@ import import_sheet as imp
 SITE = {   # small stand-in for the real site data
     'catmap': {'specialbearings': 'special-bearings'},
     'submap': {('special-bearings', 'camfollower'): ('cam-follower', 'Cam Followers')},
-    'brands': {'sit': 'SIT'}, 'parts': {('sit', 'onsite1')},
-    'slugs': {'sit-special-bearings-ab1'}, 'max_id': 100,
+    'brands': {'sit': {'title': 'SIT', 'page': True, 'hidden': False}}, 'brand_slugs': {'sit'},
+    'parts': {('sit', 'onsite-1'): [{'slug': 'old-onsite-1', 'cat': 'special-bearings', 'cms': False,
+                                     'rec': {'brand': 'SIT', 'part': 'ONSITE-1', 'cat': 'special-bearings', 'w': '9 mm', 'price': '50'}}]},
+    'slugs': {'sit-special-bearings-ab1', 'old-onsite-1'},
 }
 HEAD = ['BRAND', 'PART NO', 'CATEGORY', 'SUB CATEGORY', 'MRP', 'WIDTH', 'WIDTH MEASURE UNITS']
 ROW = ['SIT', 'AB1', 'Special Bearings', 'Cam Follower', 100, 10, 'MM']
@@ -35,8 +37,12 @@ class ImportCheck(unittest.TestCase):
     def run_check(self, path):
         s = imp.check(path, out_root=self.tmp.name, site=SITE)
         name = os.path.splitext(s['file'])[0]
-        with open(os.path.join(self.tmp.name, 'imports/staging', name + '.json'), encoding='utf-8') as f:
-            return s, json.load(f)
+        out = []   # staged product files, front matter, in the order of the sheet
+        folder = os.path.join(self.tmp.name, 'imports/staging', name, 'content/product')
+        for f in glob.glob(folder + '/*.md'):
+            text = open(f, encoding='utf-8').read()
+            out.append(yaml.safe_load(text.split('---')[1]))
+        return s, sorted(out, key=lambda r: r['slug'])
 
     def row_warnings(self, s):   # without the "column not in the file" warnings of these small sheets
         return {k: v for k, v in s['by_code']['WARNING'].items() if k != 'column_missing'}
@@ -74,8 +80,8 @@ class ImportCheck(unittest.TestCase):
         self.assertEqual(s['counts']['ERROR'], 0)
         r = recs[0]
         self.assertEqual((r['di'], r['do'], r['w'], r['kg'], r['price'], r['part']),
-                         ('12 mm', '30 mm', '7/8 inch', '2', '1250', 'CD 2'))
-        self.assertEqual((r['slug'], r['id'], r['name']), ('sit-special-bearings-cd-2', 101, 'SIT CD 2 Cam Follower'))
+                         ('12 mm', '30 mm', '7/8 inch', '2', 1250, 'CD 2'))
+        self.assertEqual((r['slug'], r['title'], r['name'], r['entry_type']), ('sit-special-bearings-cd-2', 'SIT - CD 2', 'SIT CD 2 Cam Follower', 'product'))
         self.assertEqual(s['ignored_columns'], ['SERIAL NO.'])
 
     def test_csv(self):
@@ -112,8 +118,8 @@ class ImportCheck(unittest.TestCase):
         self.assertEqual(s['by_code']['ERROR'], {'not_a_number': 1})
         self.assertEqual(self.row_warnings(s), {'price_zero': 1, 'w_empty': 1})
         self.assertEqual(s['by_code']['NOTE'], {'new_brand': 1, 'new_subcategory': 1, 'on_site': 1})
-        self.assertNotIn('price', recs[0])
-        self.assertEqual(recs[0]['sub'], 'timing-pulleys')
+        # the row for a product that exists keeps its URL and every value the sheet does not give
+        self.assertEqual((recs[0]['slug'], recs[0]['w'], recs[0]['price'], recs[0]['sub']), ('old-onsite-1', '9 mm', 50, 'timing-pulleys'))
 
     def test_report_colours_and_no_formulas(self):
         p = self.path('f.csv', b'brand,part,category,sub category,width\nSIT,=1+1,Special Bearings,Cam Follower,abc\n')
@@ -133,7 +139,7 @@ class ImportCheck(unittest.TestCase):
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
             self.assertEqual(imp.main(['x.xlsx', '--apply']), 0)
-        self.assertEqual(out.getvalue().strip(), 'Not enabled yet: publishing comes in Phase 2')
+        self.assertEqual(out.getvalue().strip(), 'Publishing is done from the Bulk Upload page: /admin/bulk/')
 
 
 if __name__ == '__main__':

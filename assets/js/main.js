@@ -196,18 +196,20 @@ try { if (localStorage.getItem('vw-editor')) document.querySelectorAll('[data-ed
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const cache = {};
   const getJSON = async (f) => { if (!(f in cache)) { try { cache[f] = await (await fetch(base + f + '.json')).json(); } catch (e) { cache[f] = []; } } return cache[f]; };
-  let meta = null, seq = 0;
+  let meta = null, seq = 0, cms = null;
   async function run(q) {
     const my = ++seq; q = q.trim();
     history.replaceState(null, '', q ? '?q=' + encodeURIComponent(q) : location.pathname);
     if (!q) { metaEl.innerHTML = prodEl.innerHTML = status.textContent = ''; return; }
     meta = meta || await getJSON('meta');
+    // products added in the CMS: one small file made at build time (layouts/search.html), same rows as the shards
+    cms = cms || await fetch(box.dataset.cms).then((r) => r.json()).catch(() => []);
     const words = q.toLowerCase().split(/\s+/).filter(Boolean);
     // a word that is a brand name filters products by that brand
     let brandFilter = null, partWords = [];
-    for (const w of words) { const b = meta.brands.find((x) => norm(x[0]) === norm(w)); if (b && !brandFilter) brandFilter = b; else partWords.push(w); }
+    for (const w of words) { const own = cms.find((r) => norm(r[1]) === norm(w)); const b = meta.brands.find((x) => norm(x[0]) === norm(w)) || (own && [own[1], '', 0]); if (b && !brandFilter) brandFilter = b; else partWords.push(w); }
     const nq = norm(q);
-    const brands = meta.brands.filter((b) => norm(b[0]).includes(nq) || (brandFilter && b === brandFilter)).slice(0, 8);
+    const brands = meta.brands.filter((b) => norm(b[0]).includes(nq) || (brandFilter && norm(b[0]) === norm(brandFilter[0]))).slice(0, 8);
     const cats = meta.categories.filter((c) => words.every((w) => c[0].toLowerCase().includes(w))).slice(0, 8);
     let html = '';
     if (brands.length) html += '<div class="sg"><h3>Brands</h3><div class="chip-list">' + brands.map((b) => `<a class="chip" href="/brand/${esc(b[1])}">${esc(b[0])}${b[2] ? ` <span class="muted">${b[2].toLocaleString('en-IN')}</span>` : ''}</a>`).join('') + '</div></div>';
@@ -222,9 +224,11 @@ try { if (localStorage.getItem('vw-editor')) document.querySelectorAll('[data-ed
       const k2 = part.slice(0, 2), isSplit = part.length >= 2 && meta.split.includes(k2);
       const file = part.length === 1 ? part + '_' : isSplit ? (part.length >= 3 ? part.slice(0, 3) : k2 + '_') : k2;
       short = part.length === 1 || (isSplit && part.length === 2);
-      rows = await getJSON(file);
+      const own = new Set(cms.map((r) => r[0]));   // a CMS product replaces the catalog one with the same address
+      rows = (await getJSON(file)).filter((r) => !own.has(r[0])).concat(cms);
       rows = rows.filter((r) => norm(r[2]).startsWith(part) && (!brandFilter || norm(r[1]) === norm(brandFilter[0])));
     } else if (brandFilter) {
+      if (!brandFilter[1]) { status.textContent = 'Add a part number to search this brand.'; prodEl.innerHTML = ''; return; }
       status.innerHTML = `Open the <a href="/brand/${esc(brandFilter[1])}">${esc(brandFilter[0])} page</a> to browse all its products, or add a part number.`;
       prodEl.innerHTML = ''; return;
     }

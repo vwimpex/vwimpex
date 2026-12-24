@@ -1,0 +1,4 @@
+{{- /* availability as a word: 1 = In stock, 0 = On request, any other value as it is ("" = not given) */ -}}
+{{- $v := trim (string (. | default "")) " " -}}
+{{- if in (slice "1" "1.0") $v }}{{ $v = "In stock" }}{{ else if in (slice "0" "0.0") $v }}{{ $v = "On request" }}{{ end -}}
+{{- return $v -}}

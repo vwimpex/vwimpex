@@ -27,7 +27,8 @@
 {{- $clrName := dict "cn" "Normal (CN)" "c3" "C3" "c4" "C4" }}
 {{- $price := 0.0 }}{{ with $p.price }}{{ $price = float . }}{{ end }}
 {{- $priceTxt := "" }}{{ if gt $price 0.0 }}{{ $priceTxt = cond (eq $price (float (int $price))) (lang.FormatNumber 0 $price) (lang.FormatNumber 2 $price) }}{{ end }}
-{{- $gst := div (math.Round (mul (mul $price 1.18) 100)) 100.0 }}
+{{- $gstPct := 18.0 }}{{ with $p.gst }}{{ $gstPct = float . }}{{ end }}
+{{- $gst := div (math.Round (mul $price (add 100.0 $gstPct))) 100.0 }}
 {{- $gstTxt := "" }}{{ if gt $price 0.0 }}{{ $gstTxt = cond (eq $gst (float (int $gst))) (lang.FormatNumber 0 $gst) (lang.FormatNumber 2 $gst) }}{{ end }}
 {{ partial "pd-symbols.html" . }}
 <section class="page-hero page-hero-product">
@@ -65,7 +66,7 @@
         <a class="pd-pill" href="{{ partial "pd-url.html" (printf "%s/%s" $catURL ($p.sub | default "")) }}">{{ $subTitle }}</a>
         <span class="pd-genuine">{{ partial "icon.html" (dict "name" "check" "size" 14) }} Genuine {{ $p.brand }}</span>
       </div>
-      <h1 class="pd-title">{{ $p.brand }} <span>{{ $p.part }}</span></h1>
+      <h1 class="pd-title">{{ with $p.name }}{{ . }}{{ else }}{{ $p.brand }} <span>{{ $p.part }}</span>{{ end }}</h1>
       <p class="pd-sub">Part no. <strong>{{ $p.part }}</strong> <button type="button" class="pd-copy" data-copy="{{ $p.part }}" aria-label="Copy part number">{{ partial "icon.html" (dict "name" "copy" "size" 15) }}<span>Copy</span></button>{{ with $p.hsn }} · HSN {{ . }}{{ end }}</p>
 
       {{- if or $dn.s $Dn.s $Bn.s $wt }}
@@ -81,7 +82,7 @@
         <span class="pd-price-l">{{ if gt $price 0.0 }}Indicative price{{ else }}Price{{ end }}</span>
         {{- if gt $price 0.0 }}
         <p class="price pd-price-v"><span data-inr="{{ $p.price }}">₹{{ $priceTxt }}</span> <small>excl. GST</small></p>
-        <p class="pd-price-s"><span data-inr="{{ $gst }}">₹{{ $gstTxt }}</span> incl. 18% GST · Volume pricing on request</p>
+        <p class="pd-price-s"><span data-inr="{{ $gst }}">₹{{ $gstTxt }}</span> incl. {{ $gstPct }}% GST · Volume pricing on request</p>
         {{- else }}
         <p class="pd-price-v pd-price-req">Price on request</p>
         <p class="pd-price-s">Get exact price &amp; lead time within 1 business day</p>
@@ -148,13 +149,13 @@
       </div>
 
       <ul class="pd-tiles">
-        <li>{{ partial "icon.html" (dict "name" "check" "size" 18) }}<span>Availability</span><b>Sourced to order</b></li>
+        <li>{{ partial "icon.html" (dict "name" "check" "size" 18) }}<span>Availability</span><b>{{ partial "pd-availability.html" $p.availability | default "Sourced to order" }}</b></li>
         <li>{{ partial "icon.html" (dict "name" "truck" "size" 18) }}<span>Dispatch</span><b>7–9 business days</b></li>
         <li>{{ partial "icon.html" (dict "name" "clock" "size" 18) }}<span>Quote reply within</span><b>1 business day</b></li>
       </ul>
       <p class="pd-trust">{{ partial "icon.html" (dict "name" "shield" "size" 16) }} 100% genuine · GST invoice · Pan-India &amp; export</p>
       {{- /* Editors only: opens this product in the CMS (existing CMS file) or a new CMS entry pre-filled with the current data */}}
-      {{- $fields := slice "title" "slug" "brand" "part" "cat" "sub" "subName" "price" "di" "do" "w" "l" "kg" "bore" "cage" "seal" "lub" "moq" "hsn" "pdf" "img" "desc" "tech" }}
+      {{- $fields := slice "title" "slug" "name" "brand" "part" "cat" "sub" "subName" "price" "di" "do" "w" "l" "kg" "bore" "cage" "seal" "lub" "moq" "hsn" "gst" "availability" "disc1" "disc2" "pdf" "img" "desc" "tech" }}
       {{- $q := slice }}{{ range $f := $fields }}{{ with (cond (eq $f "title") $.Title (index $p $f)) }}{{ $q = $q | append (printf "%s=%s" $f (replace (urlquery (string .)) "+" "%20")) }}{{ end }}{{ end }}
       {{- $editURL := printf "/admin/#/collections/products/new?%s" (delimit $q "&") }}
       {{- if index (partialCached "cms-products.html" . "cms") $p.slug }}{{ $editURL = printf "/admin/#/collections/products/entries/%s" $p.slug }}{{ end }}

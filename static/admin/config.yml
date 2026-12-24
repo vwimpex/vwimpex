@@ -1020,7 +1020,7 @@ collections:
   - label: Category
     field: cat
   description: 'New products, and existing products you edit. To edit an existing product, open it on the website and click "Edit this product in CMS" (visible after you have opened /admin once in this
-    browser). Bulk changes: use the Excel import (see README).'
+    browser). Many products at once: use Bulk Upload (/admin/bulk/).'
   fields:
   - label: Entry type
     name: entry_type
@@ -1037,6 +1037,11 @@ collections:
     pattern:
     - ^[a-z0-9-]+$
     - lowercase letters, numbers and - only
+  - label: Product name (page heading)
+    name: name
+    widget: string
+    hint: 'Optional. Big heading on the product page, e.g. SKF 6205-2RS Deep Groove Ball Bearing. Empty: brand + part number.'
+    required: false
   - label: Brand
     name: brand
     widget: relation
@@ -1156,6 +1161,35 @@ collections:
     pattern:
     - '^[0-9]{4,8}$'
     - '4 to 8 digits only'
+    required: false
+  - label: GST %
+    name: gst
+    widget: string
+    hint: 'Optional. GST rate shown with the price, number only, e.g. 18. Empty: 18.'
+    pattern:
+    - '^[0-9]+(\.[0-9]+)?$'
+    - 'Numbers only, e.g. 18'
+    required: false
+  - label: Availability
+    name: availability
+    widget: string
+    hint: 'Optional. e.g. In stock. Empty: the page says "Sourced to order".'
+    required: false
+  - label: Discount 1 % (not shown on the website)
+    name: disc1
+    widget: string
+    hint: 'Optional. Stored for your own use only.'
+    pattern:
+    - '^[0-9]+(\.[0-9]+)?$'
+    - 'Numbers only'
+    required: false
+  - label: Discount 2 % (not shown on the website)
+    name: disc2
+    widget: string
+    hint: 'Optional. Stored for your own use only.'
+    pattern:
+    - '^[0-9]+(\.[0-9]+)?$'
+    - 'Numbers only'
     required: false
   - label: Image
     name: img

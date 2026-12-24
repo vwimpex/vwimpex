@@ -1,69 +1,34 @@
 #!/usr/bin/env python3
-"""Bulk product import, CHECK MODE ONLY (Phase 1). Field list and rules: docs/import-template.md
+"""Bulk product import, CHECK MODE ONLY (publishing is done by the Bulk Upload page, /admin/bulk/).
+Field list and rules: static/admin/bulk/rules.json, docs/import-template.md
 usage: python3 scripts/import_sheet.py <file.xlsx|file.csv> [--check]     (--check is the default)
-       python3 scripts/import_sheet.py --apply                            not enabled yet (Phase 2)
+       python3 scripts/import_sheet.py --apply                            not available: publish from /admin/bulk/
 
-Writes imports/reports/<name>-report.xlsx, imports/reports/<name>-summary.json and imports/staging/<name>.json
-(the would-be records, same format as old-site-extra.json "manual"). Never writes to data/.
+Writes imports/reports/<name>-report.xlsx, imports/reports/<name>-summary.json and imports/staging/<name>/
+(the would-be content/product/*.md and content/brand/*.md files). Never writes to data/ or content/.
 needs: openpyxl, PyYAML"""
-import collections, csv, glob, io, json, os, re, sys, zipfile
-import yaml
+import collections, csv, io, json, os, re, shutil, sys, zipfile
 import openpyxl
 from openpyxl.styles import Alignment, Font, PatternFill
 
-SITE = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
-MAX_BYTES = 10 * 1024 * 1024
-MAX_UNZIPPED = 200 * 1024 * 1024
-HEADER_SCAN = 20      # the header row must be within the first rows
-SAME_TECH = 5         # identical technical text on this many rows -> NOTE
-REQUIRED = ('brand', 'part', 'category', 'sub')
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from bulk_site import SITE, RULES, norm, part_key, slugify, load_site
+
+MAX_BYTES = RULES['maxBytes']
+MAX_UNZIPPED = RULES['maxUnzipped']
+HEADER_SCAN = RULES['headerScan']      # the header row must be within the first rows
+SAME_TECH = RULES['sameTech']          # identical technical text on this many rows -> NOTE
+REQUIRED = tuple(RULES['required'])
+DIMS = tuple(RULES['dims'])
 
 # field -> (label, accepted header names). Headers are compared lowercased, without spaces and symbols.
-FIELDS = {
-    'brand': ('Brand', ['BRAND', 'Make', 'Manufacturer']),
-    'part': ('Part number', ['PART NO', 'Part Number', 'PN', 'Item Code', 'Model', 'Bearing No']),
-    'category': ('Category', ['CATEGORY', 'Main Category']),
-    'sub': ('Sub-category', ['SUB CATEGORY', 'Type', 'Product Type']),
-    'name': ('Name', ['PRODUCT NAME', 'Name', 'Title']),
-    'desc': ('Description', ['DESCRIPTION', 'Desc']),
-    'tech': ('Technical details', ['TECHNICAL DETAILS', 'Details', 'Specification', 'Remarks']),
-    'price': ('MRP', ['MRP', 'Price', 'Rate', 'List Price']),
-    'disc1': ('Discount 1', ['DISCOUNT 1']),
-    'disc2': ('Discount 2', ['DISCOUNT 2']),
-    'di': ('Inner diameter', ['INNER DIAMETER', 'ID', 'd', 'Bore Dia']),
-    'do': ('Outer diameter', ['OUTER DIAMETER', 'OD', 'D', 'Outside Dia']),
-    'w': ('Width', ['WIDTH', 'B', 'W', 'Thickness']),
-    'l': ('Length', ['LENGTH', 'L']),
-    'kg': ('Weight', ['WEIGHT', 'Wt']),
-    'cage': ('Cage', ['CAGE']),
-    'seal': ('Seal', ['SEAL']),
-    'bore': ('Bore type', ['BORE']),
-    'lub': ('Lubrication', ['LUBRICATION']),
-    'moq': ('Minimum order qty', ['MINIMUM ORDER QTY', 'MOQ']),
-    'availability': ('Availability', ['Availability', 'Stock']),
-    'hsn': ('HSN code', ['HSN CODE', 'HSN']),
-    'gst': ('GST', ['TAXES (GST)', 'GST']),
-    'pdf': ('PDF link', ['PDF Link', 'Datasheet']),
-    'img': ('Image', ['Image', 'Image URL', 'Photo']),
-}
-DIMS = ('di', 'do', 'w', 'l')
+FIELDS = {k: (label, names) for k, (label, names) in RULES['fields'].items()}
 for _k in DIMS:
     _label, _names = FIELDS[_k]
-    FIELDS[_k + '_unit'] = (_label + ' unit', [f'{n} {s}' for n in _names for s in ('MEASURE UNITS', 'UNIT', 'UNITS')])
-IGNORED_HEADERS = {'serialno', 'quantity'}
-# optional fields that get a WARNING when empty (name, units and moq have automatic values; discounts are warned too)
-OPTIONAL = ('desc', 'tech', 'price', 'disc1', 'disc2', 'di', 'do', 'w', 'l', 'kg', 'cage', 'seal', 'bore', 'lub',
-            'availability', 'hsn', 'gst', 'pdf', 'img')
-UNITS = {'mm': 'mm', 'millimeter': 'mm', 'millimeters': 'mm', 'millimetre': 'mm', 'millimetres': 'mm',
-         'inch': 'inch', 'inches': 'inch', 'in': 'inch', '"': 'inch'}
-NA = {'', 'n/a', 'na', '-', 'none', 'null'}
-
-norm = lambda s: re.sub(r'[^a-z0-9]', '', str(s or '').lower())
-
-
-def slugify(s):   # same rule as sl() in build_products.py
-    s = re.sub(r"[./'\"()+,®*#]", '', str(s).lower())
-    return re.sub(r'[^a-z0-9]+', '-', s).strip('-')
+    FIELDS[_k + '_unit'] = (_label + ' unit', [f'{n} {s}' for n in _names for s in RULES['unitSuffixes']])
+OPTIONAL = tuple(RULES['optional'])
+UNITS = RULES['units']
+NA = set(RULES['na'])
 
 
 # "d" and "D" (inner / outer diameter) differ only by case, so single letters are matched with their case
@@ -90,7 +55,8 @@ class Refused(Exception):
 def text(v):
     if v is None: return ''
     if isinstance(v, float) and v.is_integer(): v = int(v)
-    s = str(v).replace('\u00a0', ' ').strip()
+    s = str(v).replace('\u00a0', ' ').replace('\r\n', '\n').replace('\r', '\n')
+    s = re.sub(r'[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]', '', s).strip()
     return '' if s.lower() in NA else s
 
 
@@ -145,40 +111,6 @@ def find_header(sheets):
     return best
 
 
-# ---------- site data ----------
-def load_site(site=SITE):
-    load = lambda f: json.load(open(f, encoding='utf-8'))
-    cats = sorted((yaml.safe_load(open(f, encoding='utf-8')) for f in glob.glob(site + '/data/categories/*.yaml')), key=lambda c: c.get('weight', 0))
-    crawl = load(site + '/data/catalog/categories.json')
-    catmap, submap = {}, {}
-    for c in cats:
-        catmap[norm(c['name'])] = catmap[norm(c['slug'])] = c['slug']
-        for s in c['subcategories']:
-            h1 = (crawl.get(f"/products/category/{c['slug']}/{s['slug']}", {}).get('h1') or '').split('/')[-1].strip()
-            for n in (s['name'], s.get('heading'), h1):   # exact sub-category name wins over a heading
-                if n: submap.setdefault((c['slug'], norm(n)), (s['slug'], s.get('heading') or s['name']))
-    brands, cms = {}, []
-    for folder, out in (('brand', None), ('product', cms)):
-        for f in glob.glob(f'{site}/content/{folder}/*.md'):
-            if os.path.basename(f).startswith('_'): continue
-            m = re.match(r'---\s*\n(.*?)\n---', open(f, encoding='utf-8').read(), re.S)
-            fm = (yaml.safe_load(m.group(1)) if m else None) or {}
-            if out is None:
-                if fm.get('title') and not fm.get('draft'): brands[norm(fm['title'])] = str(fm['title'])
-            else:
-                out.append({**fm, 'slug': fm.get('slug') or os.path.basename(f)[:-3]})
-    slugs, parts, max_id = set(), set(), 0
-    files = glob.glob(site + '/data/products/*.json') + glob.glob(site + '/data/catalog/imports/*.json')
-    for recs in [load(f) for f in files] + [cms]:
-        for p in recs:
-            slugs.add(p['slug']); parts.add((norm(p.get('brand')), norm(p.get('part'))))
-            if isinstance(p.get('id'), int): max_id = max(max_id, p['id'])
-            if p.get('brand'): brands.setdefault(norm(p['brand']), str(p['brand']))
-    red = site + '/data/catalog/redirects.json'
-    if os.path.exists(red): slugs.update(load(red))
-    return {'cats': cats, 'catmap': catmap, 'submap': submap, 'brands': brands, 'slugs': slugs, 'parts': parts, 'max_id': max_id}
-
-
 # ---------- values ----------
 def number(s):
     """'1,250' is not handled here; accepts 25, 25.4, '673,1' (decimal comma), '7/8', '1 1/2'. -> text or None"""
@@ -192,75 +124,129 @@ def money(s):
     return s if re.fullmatch(r'\d+(\.\d+)?', s) else None
 
 
+def finding(check, field, code=None, label='', value='', other=''):
+    level, msg = RULES['checks'][check]
+    return level, code or check, field, msg.replace('{label}', label).replace('{value}', str(value)).replace('{other}', other)
+
+
+def title_case(s, keep=()):
+    """Title case for text typed ALL CAPS (same rule as titleCase in static/admin/bulk/core.js)."""
+    if re.search(r'[a-z]', s): return s
+    own = {w.upper(): w for w in ' '.join(keep).split()}
+    small = set(RULES['smallWords'])
+    out, n = [], 0
+    for word in re.split(r'(\s+)', s):
+        if not word.strip(): out.append(word); continue
+        first, n = n == 0, n + 1
+        if word.upper() in own: out.append(own[word.upper()]); continue
+
+        def one(m):
+            w = m.group(0)
+            if re.search(r'\d', w) or (1 < len(w) <= 4 and not re.search(r'[AEIOUY]', w)): return w
+            if not first and w.lower() in small: return w.lower()
+            return w if len(w) == 1 else w[0] + w[1:].lower()
+        out.append(re.sub(r"[A-Z0-9']+", one, word))
+    return ''.join(out)
+
+
 def check_row(raw, cols, site, empty_cols):
-    """raw: {field: cell text} -> (record without id/slug, name, findings [(level, code, field, message)], suggestions)"""
+    """raw: {field: cell text} -> (values given by the sheet, findings [(level, code, field, message)], suggestions)"""
     found, sugg = [], []
-    add = lambda level, code, field, msg: found.append((level, code, field, msg))
+    add = lambda check, field, **kw: found.append(finding(check, field, **kw))
+    label = lambda k: FIELDS[k][0]
     v = dict(raw)
-    for k in ('brand', 'part', 'category', 'sub'):
+    for k in REQUIRED:
         fixed = re.sub(r'\s+', ' ', v.get(k, ''))
-        if fixed != v.get(k, ''): sugg.append(f'{FIELDS[k][0]}: remove extra spaces -> "{fixed}"'); v[k] = fixed
-        if not fixed: add('ERROR', f'{k}_empty', k, f'{FIELDS[k][0]} is empty (required)')
+        if fixed != v.get(k, ''): sugg.append(f'{label(k)}: remove extra spaces -> "{fixed}"'); v[k] = fixed
+        if not fixed: add('required_empty', k, code=f'{k}_empty', label=label(k))
     for k in OPTIONAL:
-        if k in cols and k not in empty_cols and not v.get(k): add('WARNING', f'{k}_empty', k, f'{FIELDS[k][0]} is empty')
+        if k in cols and k not in empty_cols and not v.get(k): add('optional_empty', k, code=f'{k}_empty', label=label(k))
     rec = {}
     cat = site['catmap'].get(norm(v.get('category')))
-    if v.get('category') and not cat:
-        add('ERROR', 'category_unknown', 'category', f'Category "{v["category"]}" is not on the site')
+    if v.get('category') and not cat: add('category_unknown', 'category', value=v['category'])
     rec['cat'] = cat or ''
     sub = site['submap'].get((cat, norm(v.get('sub'))))
-    if sub: rec['sub'], rec['subName'] = sub[0], v['sub']
+    sub_name = title_case(v.get('sub', ''))
+    if sub: rec['sub'], rec['subName'] = sub[0], sub_name
     elif v.get('sub'):
-        rec['sub'], rec['subName'] = slugify(v['sub']), v['sub']
-        if cat: add('NOTE', 'new_subcategory', 'sub', f'New sub-category "{v["sub"]}"')
+        rec['sub'], rec['subName'] = slugify(v['sub']), sub_name
+        if not rec['sub']: add('sub_bad', 'sub', value=v['sub'])
+        elif cat: add('new_subcategory', 'sub', value=sub_name)
     brand = v.get('brand', '')
     known = site['brands'].get(norm(brand))
-    if brand and not known: add('NOTE', 'new_brand', 'brand', f'New brand "{brand}"')
+    if known: brand = known['title']
+    elif brand: add('new_brand', 'brand', value=brand)
+    if known and known['hidden']: add('hidden_brand', 'brand', value=brand)
     rec['brand'], rec['part'] = brand, v.get('part', '')
-    if brand and rec['part'] and (norm(brand), norm(rec['part'])) in site['parts']:
-        add('NOTE', 'on_site', 'part', 'This part is already on the site')
-    name = v.get('name', '')
-    if not name and brand and rec['part']:
-        name = ' '.join(x for x in (brand, rec['part'], v.get('sub', '')) if x)
-        sugg.append(f'Name: "{name}"')
-    rec['name'], rec['desc'], rec['tech'] = name, v.get('desc', ''), v.get('tech', '')
+    for k in ('name', 'desc', 'tech'): rec[k] = v.get(k, '')
+    rec['name'] = title_case(rec['name'], (rec['brand'], rec['part']))
     for k in DIMS:
         val, unit = v.get(k, ''), v.get(k + '_unit', '')
         u = UNITS.get(unit.lower().rstrip('.')) if unit else ''
-        if unit and u is None: add('ERROR', 'unit_unknown', k + '_unit', f'{FIELDS[k][0]} unit "{unit}" is not mm or inch')
+        if unit and u is None: add('unit_unknown', k + '_unit', label=label(k) + ' unit', value=unit)
         if not val: continue
         m = re.fullmatch(r'(.*?\d)\s*(mm|inch|inches|in|")', val, re.I)
         if m:
             inline = UNITS[m.group(2).lower()]
-            if u and u != inline: add('ERROR', 'unit_conflict', k, f'{FIELDS[k][0]} "{val}" contradicts the unit column "{unit}"')
+            if u and u != inline: add('unit_conflict', k, label=label(k), value=val, other=unit)
             val, u = m.group(1), inline
         n = number(val)
         if n is None:
-            add('ERROR', 'not_a_number', k, f'{FIELDS[k][0]} "{val}" is not a number'); continue
+            add('not_a_number', k, label=label(k), value=val); continue
+        if n.startswith('.'): n = '0' + n
         if n in ('0', '0.0'): continue
         if not u and not unit:
-            add('WARNING', 'no_unit', k, f'{FIELDS[k][0]} {n} has no unit'); sugg.append(f'{FIELDS[k][0]} unit: MM'); u = 'mm'
+            add('no_unit', k, label=label(k), value=n); sugg.append(f'{label(k)} unit: MM'); u = 'mm'
         rec[k] = f'{n} {u or "mm"}'
-    for k in ('kg', 'moq', 'hsn', 'gst', 'disc1', 'disc2'):
+    for k in ('kg', 'gst', 'disc1', 'disc2'):
         val = v.get(k, '')
         if not val: continue
-        if k in ('gst', 'disc1', 'disc2'): val = val.rstrip('%').strip()
-        n = number(val) if k != 'hsn' else (val if re.fullmatch(r'\d+', val) else None)
-        if n is None: add('ERROR', 'not_a_number', k, f'{FIELDS[k][0]} "{v[k]}" is not a number')
-        elif k in ('kg', 'moq', 'hsn') and n not in ('0', '0.0'): rec[k] = n
-    if not rec.get('moq'): rec['moq'] = '1'
+        if k != 'kg': val = val.rstrip('%').strip()
+        n = number(val)
+        if n is None or '/' in n: add('not_a_number', k, label=label(k), value=v[k])
+        elif k != 'kg' or n not in ('0', '0.0'): rec[k] = '0' + n if n.startswith('.') else n
+    moq, hsn = v.get('moq', ''), v.get('hsn', '')
+    if moq:
+        if not re.fullmatch(r'\d+', moq): add('not_whole', 'moq', label=label('moq'), value=moq)
+        elif int(moq): rec['moq'] = moq
+    if hsn:
+        if not re.fullmatch(r'\d{4,8}', hsn): add('bad_hsn', 'hsn', value=hsn)
+        else: rec['hsn'] = hsn
     price = v.get('price', '')
     n = money(price) if price else ''
-    if price and n is None: add('ERROR', 'not_a_number', 'price', f'MRP "{price}" is not a number')
-    elif price and float(n) == 0: add('WARNING', 'price_zero', 'price', 'MRP is 0')
-    elif price: rec['price'] = n
+    if price and n is None: add('not_a_number', 'price', label=label('price'), value=price)
+    elif price and float(n) == 0: add('price_zero', 'price')
+    elif price: rec['price'] = int(float(n)) if float(n).is_integer() else float(n)
     if 'price' in cols and (not price or (n and float(n) == 0)): sugg.append('MRP: price on request')
-    for k in ('cage', 'seal', 'bore', 'lub', 'pdf', 'img'): rec[k] = v.get(k, '')
+    for k in ('pdf', 'img'):
+        if v.get(k) and not re.match(r'(https?://|/)\S+$', v[k]): add('bad_url', k, label=label(k), value=v[k])
+    for k in ('cage', 'seal', 'bore', 'lub', 'availability', 'pdf', 'img'): rec[k] = v.get(k, '')
+    rec['availability'] = RULES['availabilityWords'].get(rec['availability'], rec['availability'])
     return rec, found, sugg
 
 
-ORDER = ('id', 'slug', 'cat', 'sub', 'subName', 'brand', 'part', 'name', 'desc', 'tech', 'di', 'do', 'w', 'l', 'kg',
-         'cage', 'seal', 'bore', 'lub', 'moq', 'hsn', 'price', 'pdf', 'img')
+def front(rec, slug, base=None):
+    """Front matter of content/product/<slug>.md. base = current record of a product that is being updated."""
+    given = {k: val for k, val in rec.items() if val not in ('', None)}
+    if base:
+        for k in ('brand', 'part'):
+            if base.get(k): given.pop(k, None)
+        fm = {**base, **given}
+    else:
+        fm = given
+        fm.setdefault('name', ' '.join(x for x in (rec['brand'], rec['part'], rec.get('subName', '')) if x))
+        fm.setdefault('moq', '1')
+    fm['entry_type'], fm['slug'] = 'product', slug
+    fm['title'] = (base or {}).get('title') or f"{fm['brand']} - {fm['part']}"
+    if fm.get('price') not in ('', None):
+        p = float(fm['price']); fm['price'] = int(p) if p.is_integer() else p
+    else:
+        fm.pop('price', None)
+    return {k: fm[k] for k in RULES['frontMatter'] if fm.get(k) not in ('', None)}
+
+
+def markdown(fm):
+    return '---\n' + ''.join(f'{k}: {json.dumps(val, ensure_ascii=False)}\n' for k, val in fm.items()) + '---\n'
 
 
 # ---------- report ----------
@@ -315,31 +301,50 @@ def check(path, out_root=SITE, site=None):
         if any(raw.values()): data.append((i, raw))
     site = site or load_site()
     empty_cols = {k for k in cols if data and not any(raw[k] for _, raw in data)}
-    file_findings = [('ERROR', 'column_missing', k, f'Required column "{FIELDS[k][0]}" is missing') for k in REQUIRED if k not in cols]
-    file_findings += [('WARNING', 'column_missing', k, f'Column "{FIELDS[k][0]}" is not in the file') for k in OPTIONAL if k not in cols]
-    file_findings += [('WARNING', 'column_empty', k, f'Column "{FIELDS[k][0]}" is empty on every row') for k in OPTIONAL if k in empty_cols]
-    if not data: file_findings.append(('ERROR', 'no_rows', None, 'No product rows below the header'))
+    file_findings = [finding('column_missing_required', k, code='column_missing', label=FIELDS[k][0]) for k in REQUIRED if k not in cols]
+    file_findings += [finding('column_missing', k, label=FIELDS[k][0]) for k in OPTIONAL if k not in cols]
+    file_findings += [finding('column_empty', k, label=FIELDS[k][0]) for k in OPTIONAL if k in empty_cols]
+    if not data: file_findings.append(finding('no_rows', None))
 
     checked = [(i, *check_row(raw, cols, site, empty_cols)) for i, raw in data]
-    key = lambda rec: (norm(rec['brand']), re.sub(r'\s+', '', rec['part']).lower())
     first_row, tech_n = {}, collections.Counter(rec['tech'] for _, rec, _, _ in checked if rec['tech'])
     for i, rec, found, _ in checked:
         if rec['part']:
-            if key(rec) in first_row: found.append(('ERROR', 'duplicate_part', 'part', f'Duplicate part number, first seen in row {first_row[key(rec)]}'))
-            else: first_row[key(rec)] = i + 1
+            key = (norm(rec['brand']), part_key(rec['part']))
+            if key in first_row: found.append(finding('duplicate_part', 'part', value=first_row[key]))
+            else: first_row[key] = i + 1
         if tech_n[rec['tech']] >= SAME_TECH:
-            found.append(('NOTE', 'same_tech_text', 'tech', f'Same technical text on {tech_n[rec["tech"]]} rows'))
+            found.append(finding('same_tech_text', 'tech', value=tech_n[rec['tech']]))
 
-    # staging: rows without errors, with the suggested fixes applied
-    used, records, next_id = set(site['slugs']), [], site['max_id']
+    # which rows update a product that exists (same brand + part + category), and the slug of the new ones
+    used, products = set(site['slugs']), []
     for i, rec, found, _ in checked:
+        match = None
+        if rec['brand'] and rec['part']:
+            same = site['parts'].get((norm(rec['brand']), part_key(rec['part'])), [])
+            match = next((m for m in same if m['cat'] == rec['cat']), None)
+            if match: found.append(finding('on_site', 'part', value=match['slug']))
+            elif same: found.append(finding('other_category', 'part'))
         if any(f[0] == 'ERROR' for f in found) or any(f[0] == 'ERROR' for f in file_findings): continue
-        base = '-'.join(x for x in (slugify(rec['brand']), rec['cat'], slugify(rec['part'])) if x)
+        if match:
+            slug = match['slug']
+        else:
+            base = '-'.join(x for x in (slugify(rec['brand']), rec['cat'], slugify(rec['part'])) if x)[:150].strip('-')
+            slug, n = base, 2
+            while slug in used: slug, n = f'{base}-{n}', n + 1
+        used.add(slug)
+        products.append(front(rec, slug, match and match.get('rec')))
+
+    # brands without a page get one, or Manage Products cannot select them
+    brand_files, taken = {}, set(site['brand_slugs'])
+    for fm in products:
+        known = site['brands'].get(norm(fm['brand']))
+        if (known and known['page']) or norm(fm['brand']) in brand_files: continue
+        base = slugify(fm['brand']) or 'brand'
         slug, n = base, 2
-        while slug in used: slug, n = f'{base}-{n}', n + 1
-        used.add(slug); next_id += 1
-        rec = dict(rec, id=next_id, slug=slug)
-        records.append({k: rec[k] for k in ORDER if rec.get(k) not in ('', None)})
+        while slug in taken: slug, n = f'{base}-{n}', n + 1
+        taken.add(slug)
+        brand_files[norm(fm['brand'])] = (slug, {'entry_type': 'brand', 'title': fm['brand'], 'slug': slug})
 
     every = file_findings + [f for _, _, found, _ in checked for f in found]
     counts = {l: sum(f[0] == l for f in every) for l in RANK}
@@ -349,7 +354,7 @@ def check(path, out_root=SITE, site=None):
     reports, staging = os.path.join(out_root, 'imports/reports'), os.path.join(out_root, 'imports/staging')
     os.makedirs(reports, exist_ok=True); os.makedirs(staging, exist_ok=True)
     summary = {
-        'file': os.path.basename(path), 'sheet': sheet, 'header_row': head + 1, 'rows': len(data), 'records_staged': len(records),
+        'file': os.path.basename(path), 'sheet': sheet, 'header_row': head + 1, 'rows': len(data), 'records_staged': len(products),
         'columns': {k: str(rows[head][c]).strip() for k, c in cols.items()}, 'ignored_columns': ignored,
         'counts': counts, 'by_code': by_code,
         'new_subcategories': values('new_subcategory', 'subName'), 'new_brands': values('new_brand', 'brand'),
@@ -358,15 +363,22 @@ def check(path, out_root=SITE, site=None):
     }
     write_report(os.path.join(reports, name + '-report.xlsx'), kind, wb, rows, sheet, head, cols,
                  [(i, found, sugg) for i, _, found, sugg in checked], file_findings)
-    for p, obj in ((os.path.join(reports, name + '-summary.json'), summary), (os.path.join(staging, name + '.json'), records)):
-        with open(p, 'w', encoding='utf-8') as f:
-            json.dump(obj, f, ensure_ascii=False, indent=1); f.write('\n')
+    with open(os.path.join(reports, name + '-summary.json'), 'w', encoding='utf-8') as f:
+        json.dump(summary, f, ensure_ascii=False, indent=1); f.write('\n')
+    # staging: the files exactly as the Bulk Upload page would commit them (rows without errors, fixes applied)
+    batch = os.path.join(staging, name)
+    shutil.rmtree(batch, ignore_errors=True)
+    for folder, files in (('content/product', {fm['slug']: fm for fm in products}), ('content/brand', dict(brand_files.values()))):
+        if files: os.makedirs(os.path.join(batch, folder), exist_ok=True)
+        for slug, fm in files.items():
+            with open(os.path.join(batch, folder, slug + '.md'), 'w', encoding='utf-8') as f: f.write(markdown(fm))
+    os.makedirs(batch, exist_ok=True)
     return summary
 
 
 def main(argv):
     if '--apply' in argv:
-        print('Not enabled yet: publishing comes in Phase 2'); return 0
+        print('Publishing is done from the Bulk Upload page: /admin/bulk/'); return 0
     files = [a for a in argv if not a.startswith('--')]
     if len(files) != 1 or any(a.startswith('--') and a != '--check' for a in argv):
         print(__doc__); return 2
@@ -378,7 +390,7 @@ def main(argv):
     for level, n in s['counts'].items():
         print(f'  {level:<8}{n:>6}  ' + ', '.join(f'{k} {v}' for k, v in s['by_code'][level].items()))
     name = os.path.splitext(s['file'])[0]
-    print(f'report:  imports/reports/{name}-report.xlsx, {name}-summary.json\nstaging: imports/staging/{name}.json  (nothing was written to data/)')
+    print(f'report:  imports/reports/{name}-report.xlsx, {name}-summary.json\nstaging: imports/staging/{name}/  (nothing was written to the site)')
     return 0
 
 

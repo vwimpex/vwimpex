@@ -1,8 +1,19 @@
 {{ define "main" }}
+{{- /* Products added in the CMS are not in static/search (made from the bulk data): publish them as one small file,
+       same row format [slug, brand, part, type, sizes]; the search script reads it together with the shards. */}}
+{{- $cmsRows := slice }}{{- /* one JSON string per row: Hugo cannot append a list of text lists */}}
+{{- range $slug, $p := partialCached "cms-products.html" . "cms" }}
+  {{- $cd := index site.Data.categories $p.cat | default dict }}
+  {{- $type := $p.subName }}{{ range $cd.subcategories }}{{ if eq .slug $p.sub }}{{ $type = .heading | default .name }}{{ end }}{{ end }}
+  {{- $cmsRows = $cmsRows | append (jsonify (slice $slug $p.brand $p.part ($type | default $cd.name | default "") (partial "product-dims.html" $p))) }}
+{{- end }}
+{{- /* the content hash is in the name: hugo server (and browsers) never keep an old list */}}
+{{- $cmsJSON := printf "[%s]" (delimit $cmsRows ",") }}
+{{- $cmsFile := resources.FromString (printf "search/cms-products.%s.json" (md5 $cmsJSON)) $cmsJSON }}
 {{ partial "page-hero.html" . }}
 <section class="section section-tight">
   <div class="container">
-    <div class="site-search" data-site-search data-base="{{ "/search/" | relURL }}" data-quote="{{ "/getQuote" | relURL }}">
+    <div class="site-search" data-site-search data-base="{{ "/search/" | relURL }}" data-cms="{{ $cmsFile.RelPermalink }}" data-quote="{{ "/getQuote" | relURL }}">
       <form class="hero-search search-big" role="search" action="{{ "/search" | relURL }}" method="get">
         {{ partial "icon.html" (dict "name" "search" "size" 22) }}
         <label class="sr-only" for="sq">Search</label>
