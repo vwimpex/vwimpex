@@ -38,7 +38,7 @@
 {{- else if eq .Section "products" -}}
   {{- $title = cond (eq $p.level "subcategory") (printf "%s – %s | %s" .Title $p.catName site.Title) (printf "%s | %s" .Title site.Title) -}}
   {{- $desc = $p.summary | default (printf "%s from 277+ brands at VW Impex. Get a quote for any part number." .Title) -}}
-  {{- with $p.image }}{{ $img = partial "img-url.html" . }}{{ end -}}
+  {{- with $p.image }}{{ $img = partial "img-url.html" . | absURL }}{{ end -}}
   {{- /* hub pages (docs/hub-pages.md): title "<brand> <sub-category>[, size]", own description, BreadcrumbList */ -}}
   {{- if eq $p.level "hub" -}}
     {{- $h := index site.Data.catalog.hubs.hubs $p.hubId -}}
@@ -55,6 +55,7 @@
   {{- end -}}
 {{- else if eq .Section "brand" -}}
   {{- $desc = $p.description | default (printf "Genuine %s products from VW Impex, delivered worldwide. Get a quote for any %s part number." .Title .Title) -}}
+  {{- if $p.brandSlug }}{{ $desc = $p.summary }}{{ end -}}   {{- /* /brand/<slug>/more */}}
   {{- with $p.logo }}{{ $img = partial "img-url.html" . }}{{ end -}}
 {{- else if .IsHome -}}
   {{- $ld = $ld | append (dict "@context" "https://schema.org" "@type" "Organization" "name" "VW Impex" "url" (printf "%s/" $base) "logo" (site.Params.logo | absURL) "email" site.Params.email "telephone" site.Params.phone "sameAs" (apply site.Params.social "index" "." "url")) -}}

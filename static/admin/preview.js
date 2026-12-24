@@ -6,7 +6,6 @@
   if (!window.CMS || !window.h || !window.createClass) return;
   var CMS = window.CMS, h = window.h, createClass = window.createClass;
 
-  CMS.registerPreviewStyle('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@600;700;800&display=swap');
   CMS.registerPreviewStyle('/admin/preview.css');
 
   // ---- helpers ----
@@ -40,7 +39,7 @@
     return !!(props.fields && props.fields.some && props.fields.some(function (f) { return f.get('name') === name; }));
   }
   function note(text) {
-    return h('p', { style: { textAlign: 'center', color: '#6b7b88', font: '12px/1.4 Inter, sans-serif', margin: '12px 0' } }, text);
+    return h('p', { style: { textAlign: 'center', color: '#6b7b88', font: '12px/1.4 Roboto, sans-serif', margin: '12px 0' } }, text);
   }
 
   // ---- Brand (layouts/brand/page.html) ----

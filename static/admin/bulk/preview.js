@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const num = (v) => { const m = /^\s*([0-9]*\.?[0-9]+)\s*([a-zA-Z]*)/.exec(String(v || '')); return m ? { n: +m[1], s: m[1], u: m[2].toLowerCase().startsWith('in') ? 'in' : 'mm' } : {}; };
+  const num = (v) => { const m = /^\s*([0-9]*\.?[0-9]+)\s*([a-zA-Z]*)/.exec(String(v || '')); return m ? { n: +m[1], s: m[1].includes('.') ? m[1].replace(/\.?0+$/, '') : m[1], u: m[2].toLowerCase().startsWith('in') ? 'in' : 'mm' } : {}; };
   const title = (s) => s.replace(/(^|\s)([a-z])/g, (m, a, b) => a + b.toUpperCase());
   const availability = (v) => { v = String(v == null ? '' : v).trim(); return v === '1' || v === '1.0' ? 'In stock' : v === '0' || v === '0.0' ? 'On request' : v; };
   function clean(field, value) {   // _partials/pd-norm.html
@@ -41,7 +41,6 @@
     ];
     const pdf = /^(https?:\/\/|\/)/.test(p.pdf || '') ? p.pdf : '';
     return `<!doctype html><html lang="en" class="js"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@600;700;800&display=swap">
 <link rel="stylesheet" href="/admin/preview.css"><style>a, button { pointer-events: none; }</style></head><body>${meta.symbols}
 <section class="page-hero page-hero-product"><div class="container"><nav class="breadcrumb"><a>Home</a> <span>/</span> <a>${esc(catName)}</a> <span>/</span> ${p.sub ? `<a>${esc(subTitle)}</a> <span>/</span>` : ''}<span aria-current="page">${esc(p.part)}</span></nav></div></section>
 <section class="section-tight pd-top"><div class="container pd-layout">

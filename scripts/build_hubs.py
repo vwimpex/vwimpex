@@ -38,11 +38,13 @@ catname, subname = {}, {}
 for f in glob.glob(SITE + '/data/categories/*.yaml'):
     c = yaml.safe_load(open(f, encoding='utf-8')); catname[c['slug']] = c['name']
     for s in c['subcategories']: subname[(c['slug'], s['slug'])] = s.get('heading') or s['name']
+unlisted = []
 recs = []   # (cat, sub, bkey, product) listed products in Hugo's list order: categories sorted by name, data order inside
 for f in sorted(glob.glob(SITE + '/data/products/*.json')):
     cat = os.path.basename(f)[:-5]
     for p in json.load(open(f, encoding='utf-8')):
-        if not p.get('unlisted'): recs.append((cat, p.get('sub') or '', norm(p['brand']), p))
+        if p.get('unlisted'): unlisted.append(p)
+        else: recs.append((cat, p.get('sub') or '', norm(p['brand']), p))
 recs.sort(key=lambda r: r[0])
 
 sub_n = collections.Counter((c, s) for c, s, b, p in recs if s)
@@ -160,14 +162,12 @@ for hid, h in sorted(hubs.items(), key=lambda kv: (-kv[1]['n'], kv[0])):
     if 'parent' in h: continue
     by_sub[f"{h['cat']}/{h['sub']}"].append(hid); by_brand[h['brand']].append(hid)
 
-with open(SITE + '/data/catalog/hubs.json', 'w', encoding='utf-8') as f:
-    json.dump({'per': PER, 'minPairs': MIN, 'hubs': hubs, 'bySub': by_sub, 'byBrand': by_brand}, f, ensure_ascii=False, separators=(',', ':'))
-    f.write('\n')
-
-# ---------- report: products that sit beyond page 50 of EVERY crawlable list ----------
-def beyond(with_hubs):
-    """products at position >= LIM in their sub-category list, their brand list and (with hubs) their pair / size hub list"""
-    ps, pb, ph, deep = collections.Counter(), collections.Counter(), collections.Counter(), 0
+# ---------- "other part numbers" per brand: everything no other list carries within 50 pages ----------
+# Unlisted products (in no category / brand list) and the few listed ones past page 50 everywhere (mostly: no sub-category).
+# /brand/<slug>/more[/page/n], linked page by page from the brand page (layouts/brand/more.html).
+def uncovered(with_hubs):
+    """listed products at position >= LIM in their sub-category list, their brand list and (with hubs) their pair / size hub list"""
+    ps, pb, ph, out = collections.Counter(), collections.Counter(), collections.Counter(), []
     slug_hub = {sl: hid for hid, h in hubs.items() for sl in h.get('slugs', ())} if with_hubs else {}
     flat = {(h['cat'], h['sub'], h['bkey']): hid for hid, h in hubs.items() if 'parent' not in h and not h.get('split')} if with_hubs else {}
     for c, s, b, p in recs:
@@ -175,13 +175,28 @@ def beyond(with_hubs):
         ok = i < LIM or (j < LIM and b in brands)
         hid = slug_hub.get(p['slug']) or flat.get((c, s, b))
         if hid: ph[hid] += 1; ok = ok or ph[hid] <= LIM
-        if not ok: deep += 1
-    return deep
+        if not ok: out.append((b, p['slug']))
+    return out
+more = collections.defaultdict(list); unlinked = 0
+for b, slug in uncovered(True) + [(norm(p['brand']), p['slug']) for p in unlisted]:
+    if b in brands: more[brands[b][0]].append(slug)
+    else: unlinked += 1
+more = dict(sorted(more.items()))
+for slug, ls in more.items():
+    if len(ls) > LIM: print(f'WARN brand/{slug}/more: {len(ls)} products, more than {MAX_PAGES} pages', file=sys.stderr)
 pages_hub = sum(h['pages'] for h in hubs.values())
+
+with open(SITE + '/data/catalog/hubs.json', 'w', encoding='utf-8') as f:
+    json.dump({'per': PER, 'minPairs': MIN, 'hubs': hubs, 'bySub': by_sub, 'byBrand': by_brand, 'more': more}, f, ensure_ascii=False, separators=(',', ':'))
+    f.write('\n')
+
+# ---------- report ----------
 if '--quiet' not in sys.argv:
     print(f'listed products {len(recs):,}; per page {PER}; limit {LIM:,} per list')
     print(f'lists deeper than {MAX_PAGES} pages: {len(deep_sub)} sub-categories, {len(deep_brand)} brands')
-    print(f'products beyond page {MAX_PAGES} of their sub-category AND brand list (no hubs): {beyond(False):,}')
+    print(f'products beyond page {MAX_PAGES} of their sub-category AND brand list (no hubs): {len(uncovered(False)):,}')
     print(f'hubs: {sum(1 for h in hubs.values() if "parent" not in h)} pair hubs ({sum(1 for h in hubs.values() if h.get("split"))} split) + {sum(1 for h in hubs.values() if "parent" in h)} size hubs; hub pages incl. pagination: {pages_hub:,}')
-    print(f'products still beyond page {MAX_PAGES} of every listing (with hubs): {beyond(True):,}')
+    print(f'listed products beyond page {MAX_PAGES} of sub-category, brand and hub lists: {len(uncovered(True)):,}')
+    print(f'brand "other part numbers" lists: {len(more)} brands, {sum(map(len, more.values())):,} products ({len(unlisted):,} unlisted), {sum(math.ceil(len(v) / PER) for v in more.values())} pages')
+    print(f'products beyond page {MAX_PAGES} of every listing, or in none: {unlinked + sum(max(0, len(v) - LIM) for v in more.values()):,}')
     print(f'wrote data/catalog/hubs.json ({os.path.getsize(SITE + "/data/catalog/hubs.json") / 1e6:.2f} MB)')

@@ -10,13 +10,13 @@ Writes into <built_dir>:
   sitemaps/hubs.xml                        listing hubs (data/catalog/hubs.json): /products/category/<cat>/<sub>/brand/<brand>[/<size>]
   sitemaps/pages.xml                       home + info pages
 Rules: only URLs whose built file exists, whose <link rel=canonical> is the URL itself and that carry no noindex.
- No changefreq / priority. <lastmod> is a real change date (never the build date):
-  product  = data/catalog/lastmod-state.json (hash per record, kept by scripts/build_products.py)
-  category / brand page = newest of (its source file's last git commit, newest product in it)
-  hub page = newest of (its sub-category yaml's last git commit, newest listed product in the hub)
-  other page = last git commit of content/<page>.md.   When no real date is known, <lastmod> is left out.
- Site-wide template date: data/catalog/meta.json "templateUpdated" (YYYY-MM-DD). EVERY URL's lastmod = max(its own date above, templateUpdated).
-  Bump rules: docs/sitemap-lastmod.md
+ No changefreq / priority. <lastmod> is a real change date (never the build date), details in docs/sitemap-lastmod.md:
+  catalog product = data/catalog/lastmod-state.json (the date moves only when the record's hash changes, scripts/lastmod_state.py);
+                    a record that was edited without updating the state file gets its data file's last git commit date (and a warning)
+  CMS product     = last git commit of content/product/<slug>.md
+  category / sub-category / brand / hub page = newest date of its products (none: last git commit of its source file)
+  other page      = last git commit of content/<page>.md.   When no real date is known, <lastmod> is left out.
+ Launch switch (once): data/catalog/meta.json "launchDate" (YYYY-MM-DD, "" = off). When set, no lastmod is older than it.
 Utility pages are left out (not search landing pages): getQuote (robots Disallow), signin, signup, search, thank-you, 404."""
 import os, sys, re, json, glob, html, subprocess, collections, datetime, concurrent.futures as cf
 from xml.sax.saxutils import escape
@@ -50,49 +50,66 @@ def file_date(rel):
     d = subprocess.run(['git', '-C', SITE, 'log', '-1', '--format=%cs', '--', rel], capture_output=True, text=True).stdout.strip()
     return d or None
 mx = lambda *ds: max((d for d in ds if d), default=None)
-TEMPLATE = json.load(open(SITE + '/data/catalog/meta.json')).get('templateUpdated')
-if TEMPLATE and not re.fullmatch(r'\d{4}-\d{2}-\d{2}', TEMPLATE): sys.exit(f'meta.json templateUpdated must be YYYY-MM-DD, got {TEMPLATE!r}')
+LAUNCH = json.load(open(SITE + '/data/catalog/meta.json')).get('launchDate')
+if LAUNCH and (not re.fullmatch(r'\d{4}-\d{2}-\d{2}', LAUNCH) or LAUNCH > datetime.date.today().isoformat()):
+    sys.exit(f'meta.json launchDate must be YYYY-MM-DD and not in the future, got {LAUNCH!r}')
+if subprocess.run(['git', '-C', SITE, 'rev-parse', '--is-shallow-repository'], capture_output=True, text=True).stdout.strip() == 'true':
+    print('WARNING: shallow git clone: file dates (CMS products, pages) may all show the last commit', file=sys.stderr)
 
 # ---------- products ----------
 state = lastmod_state.load(SITE)
-cats = {}; recs = []
+# CMS products: a file wins over the catalog record with the same slug, its date is the file's last git commit
+cms = {}
+for f in glob.glob(SITE + '/content/product/*.md'):
+    if f.endswith('_index.md'): continue
+    fm = yaml.safe_load(open(f, encoding='utf-8').read().split('---')[1]) or {}
+    if fm.get('draft'): continue
+    slug = fm.get('slug') or os.path.basename(f)[:-3]
+    cms[slug] = dict(fm, slug=slug, lm=file_date(os.path.relpath(f, SITE)))
+recs = []; stale = 0; datadate = {}
 for f in sorted(glob.glob(SITE + '/data/products/*.json')):
     cat = os.path.basename(f)[:-5]
-    for p in json.load(open(f)): recs.append((cat, p))
-cms = {os.path.basename(f)[:-3] for f in glob.glob(SITE + '/content/product/*.md') if not f.endswith('_index.md')}
-print(f'{len(recs)} product records; checking built pages in {out}/product ...')
-def check(cp):
-    cat, p = cp; slug = p['slug']
-    c, noidx = inspect(f'{out}/product/{slug}.html')
-    return cp, c, noidx
-stats = collections.Counter(); prod = collections.defaultdict(list); newest_cat = {}; newest_sub = {}; newest_brand_src = []
+    for p in json.load(open(f)):
+        if p['slug'] in cms: continue
+        st = state.get(p['slug'])
+        if st and st[0] == lastmod_state.rec_hash(p): lm = st[1]
+        else:   # record changed (or new) but the state file was not updated: the data file's own date
+            if cat not in datadate: datadate[cat] = file_date(os.path.relpath(f, SITE))
+            lm = datadate[cat]; stale += 1
+        recs.append((cat, p, lm))
+recs += [(p.get('cat') or 'other', p, p['lm']) for p in cms.values()]
+print(f'{len(recs)} product records ({len(cms)} from the CMS); checking built pages in {out}/product ...')
+def check(r):
+    c, noidx = inspect(f"{out}/product/{r[1]['slug']}.html")
+    return r, c, noidx
+stats = collections.Counter(); prod = collections.defaultdict(list)
 with cf.ThreadPoolExecutor(16) as ex:
-    for (cat, p), c, noidx in ex.map(check, recs, chunksize=500):
+    for (cat, p, lm), c, noidx in ex.map(check, recs, chunksize=500):
         url = f"{base}/product/{p['slug']}"
         if c is None: stats['skipped: no built page'] += 1; continue
         if c != url: stats['skipped: canonical is another URL'] += 1; continue
         if noidx and not INCL: stats['skipped: noindex'] += 1; continue
-        st = state.get(p['slug']); lm = st[1] if st else None
-        if not lm: stats['product without date in lastmod-state.json (lastmod left out)'] += 1
-        prod[cat].append((p.get('id', 0), p['slug'], lm)); 
-        if lm:
-            newest_cat[cat] = mx(newest_cat.get(cat), lm)
-            if p.get('sub'): newest_sub[(cat, p['sub'])] = mx(newest_sub.get((cat, p['sub'])), lm)
-            if not p.get('unlisted'): newest_brand_src.append((norm(p.get('brand')), lm))
-newest_brand = {}
-for b, lm in newest_brand_src: newest_brand[b] = mx(newest_brand.get(b), lm)
+        if not lm: stats['product without a date (lastmod left out)'] += 1
+        prod[cat].append((p.get('id') or 10**9, p['slug'], lm))
+if stale: stats['catalog records newer than lastmod-state.json (data file date used; run scripts/lastmod_state.py)'] = stale
 
-# hubs: newest listed product per hub (from every record in the state file, not only built product pages: a hub lists its products whether or not their pages are built)
-hubs = json.load(open(SITE + '/data/catalog/hubs.json'))['hubs'] if os.path.exists(SITE + '/data/catalog/hubs.json') else {}
-newest_hub = {}
-if hubs:
-    by_pair = {(h['cat'], h['sub'], h['bkey']): hid for hid, h in hubs.items() if 'parent' not in h}
-    by_slug = {sl: hid for hid, h in hubs.items() for sl in h.get('slugs', ())}
-    for cat, p in recs:
-        st = state.get(p['slug'])
-        if p.get('unlisted') or not st: continue
-        for hid in (by_pair.get((cat, p.get('sub'), norm(p.get('brand')))), by_slug.get(p['slug'])):
-            if hid: newest_hub[hid] = mx(newest_hub.get(hid), st[1])
+# newest product date per category / sub-category / brand / hub (from ALL records, not only the built product pages:
+# a sample build still lists every product on its category, brand and hub pages)
+newest_cat, newest_sub, newest_brand, newest_hub, newest_more = {}, {}, {}, {}, {}
+def put(d, k, lm): d[k] = mx(d.get(k), lm)
+H = json.load(open(SITE + '/data/catalog/hubs.json')) if os.path.exists(SITE + '/data/catalog/hubs.json') else {}
+hubs = H.get('hubs', {})
+by_pair = {(h['cat'], h['sub'], h['bkey']): hid for hid, h in hubs.items() if 'parent' not in h}
+by_slug = {sl: hid for hid, h in hubs.items() for sl in h.get('slugs', ())}
+more_of = {sl: b for b, ls in H.get('more', {}).items() for sl in ls}
+for cat, p, lm in recs:
+    if p['slug'] in more_of: put(newest_more, more_of[p['slug']], lm)
+    put(newest_brand, norm(p.get('brand')), lm)
+    if p.get('unlisted'): continue
+    put(newest_cat, cat, lm)
+    if p.get('sub'): put(newest_sub, (cat, p['sub']), lm)
+    for hid in (by_pair.get((cat, p.get('sub'), norm(p.get('brand')))), by_slug.get(p['slug'])):
+        if hid: put(newest_hub, hid, lm)
 
 files = []   # (name, [(url, lastmod)])
 for cat in sorted(prod):
@@ -132,21 +149,23 @@ for path in sorted(walk()):
     parts = [x for x in pth.split('/') if x]
     if parts[:2] == ['products', 'category'] and len(parts) in (3, 4):
         cat = parts[2]; sub = parts[3] if len(parts) == 4 else None
-        lm = mx(subsrc.get((cat, sub)) if sub else catsrc.get(cat), newest_sub.get((cat, sub)) if sub else newest_cat.get(cat))
+        lm = (newest_sub.get((cat, sub)) or subsrc.get((cat, sub))) if sub else (newest_cat.get(cat) or catsrc.get(cat))
         cat_rows.append((u, lm))
     elif parts[:2] == ['products', 'category'] and len(parts) in (6, 7) and parts[4] == 'brand':
         hid = '/'.join(parts[2:])
         if hid not in hubs: stats['skipped: hub page not in hubs.json ' + pth] += 1; continue
-        hub_rows.append((u, mx(subsrc.get((parts[2], parts[3])), newest_hub.get(hid))))
+        hub_rows.append((u, newest_hub.get(hid) or subsrc.get((parts[2], parts[3]))))
     elif parts[:1] == ['brand'] and len(parts) == 2:
-        key, d = brandsrc.get(parts[1], (None, None)); brand_rows.append((u, mx(d, newest_brand.get(key))))
+        key, d = brandsrc.get(parts[1], (None, None)); brand_rows.append((u, newest_brand.get(key) or d))
+    elif parts[:1] == ['brand'] and len(parts) == 3 and parts[2] == 'more':
+        brand_rows.append((u, newest_more.get(parts[1])))
     elif parts == ['brands']:
         brand_rows.append((u, None))   # date filled below (newest brand)
     elif len(parts) <= 1:
         src = 'content/_index.md' if not parts else f'content/{parts[0]}.md'
         page_rows.append((u if parts else base + '/', file_date(src)))
     else: stats['skipped: unclassified ' + pth] += 1
-b_new = mx(*[lm for _, lm in brand_rows]); b_new = mx(b_new, file_date('content/brands.md'))
+b_new = mx(*[lm for _, lm in brand_rows]) or file_date('content/brands.md')
 brand_rows = [(u, b_new if u.endswith('/brands') else lm) for u, lm in brand_rows]
 for name, rows in (('sitemaps/pages.xml', page_rows), ('sitemaps/categories.xml', cat_rows), ('sitemaps/hubs.xml', hub_rows), ('sitemaps/brands.xml', brand_rows)):
     if rows: files.append((name, sorted(rows)))
@@ -154,8 +173,8 @@ for name, rows in (('sitemaps/pages.xml', page_rows), ('sitemaps/categories.xml'
 # ---------- write ----------
 os.makedirs(out + '/sitemaps', exist_ok=True)
 for f in glob.glob(out + '/sitemaps/*.xml') + glob.glob(out + '/sitemap*.xml*'): os.remove(f)
-index = []; report = []; alldates = collections.Counter(); total = 0
-files = [(n, [(u, mx(lm, TEMPLATE)) for u, lm in rows]) for n, rows in files]   # lastmod = max(own date, template date)
+index = []; report = []; perfile = []; alldates = collections.Counter(); total = 0
+if LAUNCH: files = [(n, [(u, mx(lm, LAUNCH)) for u, lm in rows]) for n, rows in files]   # launch switch: nothing older than the launch
 for name, rows in files:
     assert len(rows) <= MAX and len({u for u, _ in rows}) == len(rows), name
     with open(f'{out}/{name}', 'w', encoding='utf-8') as fh:
@@ -163,7 +182,7 @@ for name, rows in files:
         fh.writelines(f'<url><loc>{escape(u)}</loc>' + (f'<lastmod>{lm}</lastmod>' if lm else '') + '</url>\n' for u, lm in rows)
         fh.write('</urlset>\n')
     m = mx(*[lm for _, lm in rows]); index.append((f'{base}/{name}', m)); report.append((name, len(rows), m)); total += len(rows)
-    alldates.update(lm or '(none)' for _, lm in rows)
+    d = collections.Counter(lm or '(none)' for _, lm in rows); alldates.update(d); perfile.append((name, d))
 with open(out + '/sitemap-main.xml', 'w') as fh:
     fh.write('<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n')
     fh.writelines(f'<sitemap><loc>{escape(u)}</loc>' + (f'<lastmod>{m}</lastmod>' if m else '') + '</sitemap>\n' for u, m in index)
@@ -171,5 +190,6 @@ with open(out + '/sitemap-main.xml', 'w') as fh:
 w = max((len(n) for n, _, _ in report), default=0)
 print('\nURLs per file:'); [print(f'  {n:<{w}}  {c:>6}  max lastmod {m}') for n, c, m in report]
 print(f'total: {total} URLs in {len(files)} files + sitemap-main.xml')
-print('lastmod distribution:'); [print(f'  {d}  {c:>7}  {100*c/max(total, 1):5.1f}%') for d, c in sorted(alldates.items())]
+print('lastmod distribution per file:'); [print(f'  {n:<{w}}  ' + '  '.join(f'{k}: {v}' for k, v in sorted(d.items()))) for n, d in perfile]
+print('lastmod distribution, all files:'); [print(f'  {d}  {c:>7}  {100*c/max(total, 1):5.1f}%') for d, c in sorted(alldates.items())]
 if stats: print('not listed / warnings:'); [print(f'  {c:>7}  {k}') for k, c in sorted(stats.items())]

@@ -35,7 +35,7 @@ export const itemsJson = (list = getList()) => list.map((i) => ({ part_no: i.par
 
 // "Add to quote" button as an HTML string, for cards rendered by JS (same markup as the static one in the Hugo templates)
 const escA = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-export const aqButton = (slug, brand, part, cls = '') => `<button type="button" class="btn btn-ghost aq ${cls}" data-aq data-id="${escA(slug)}" data-part="${escA(part)}" data-brand="${escA(brand)}" data-url="/product/${escA(slug)}" aria-pressed="false"><span class="aq-t">Add to quote</span></button>`;
+export const aqButton = (slug, brand, part, cls = '') => `<button type="button" class="btn btn-accent aq ${cls}" data-aq data-id="${escA(slug)}" data-part="${escA(part)}" data-brand="${escA(brand)}" data-url="/product/${escA(slug)}" aria-pressed="false"><span class="aq-t">Add to quote</span></button>`;
 
 // ---------- buttons injected into existing HTML (no per-product template output: the 239k product pages stay untouched) ----------
 const slugOf = (href) => { try { return decodeURIComponent(new URL(href, location.href).pathname.replace(/\/+$/, '').replace(/\.html$/, '').split('/').pop()); } catch (e) { return ''; } };

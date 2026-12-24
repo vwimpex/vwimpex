@@ -1,24 +1,30 @@
+/* Roboto, self-hosted: one variable file (weights 400-700), Latin only. Other glyphs (e.g. ₹) use the next font in the stack.
+   The file is cached for a year (netlify.toml): give it a new name if it ever changes. */
+@font-face { font-family: "Roboto"; font-style: normal; font-weight: 400 700; font-display: swap; src: url("/fonts/roboto-latin-var.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 /* Design tokens – VW Impex brand (teal + logo red) */
 :root {
-  --primary: #0b4f6c;
-  --primary-600: #083a50;
-  --primary-50: #e6f0f4;
-  --accent: #d32432;
-  --accent-50: #fdecee;
-  --ink: #0a1f2a;
-  --text: #33454d;
-  --muted: #64767e;
-  --navy: #07202c;
+  --primary: #1a5269;
+  --primary-600: #123c4d;
+  --primary-50: #e8eef0;
+  --accent: #c8233e;
+  --accent-50: #fbebee;
+  --ink: #111111;
+  --text: #444444;
+  --muted: #666666;
+  --navy: var(--primary);
   --line: #e2e8eb;
-  --bg: #ffffff;
-  --bg-soft: #f4f7f8;
+  --radius-btn: 3px;
+  --bg: #f8f8f8;
+  --surface: #ffffff;
+  --bg-soft: #f8f8f8;
   --radius: 16px;
   --radius-sm: 10px;
   --shadow-sm: 0 1px 2px rgba(15, 29, 35, .06);
   --shadow: 0 10px 30px -12px rgba(15, 29, 35, .18);
   --shadow-lg: 0 24px 60px -20px rgba(15, 29, 35, .28);
-  --font-head: "Sora", system-ui, sans-serif;
-  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-head: "Roboto", Arial, Helvetica, sans-serif;
+  --font-body: "Roboto", Arial, Helvetica, sans-serif;
   --container: 1200px;
   --header-h: 76px;
 }

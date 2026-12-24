@@ -56,6 +56,9 @@ if FROM_DATA:
     for f in sorted(_g.glob(site + '/data/products/*.json')):
         for p in json.load(open(f)): out[p['cat']].append(p); used.add(p['slug'])
 
+# "Ball Bearing Bearing No.X" / "spindle bearings bearings are": doubled words typed into the old descriptions
+DOUBLED = re.compile(r'\b(?:bearing\s+(?=bearings?\b)|bearings\s+(?=bearings\b))', re.I)
+
 def record(r, cat, slug, sub, img, unlisted=False):
     brand, part = r['BRAND'].strip(), r['PART NO'].strip()
     part = part.replace('\\n', 'N').replace('\\"', '"').replace("\\'", "'")   # export escapes: SS-SBLF202\\n → SS-SBLF202N, 1/4\\" → 1/4"
@@ -70,6 +73,8 @@ def record(r, cat, slug, sub, img, unlisted=False):
          'lub': clean(r['LUBRICATION']), 'moq': num(r['MINIMUM ORDER QTY']), 'hsn': r['HSN CODE'].strip(),
          'lm': next((v.strip()[:10] for k, v in r.items() if re.search(r'updated|modified', k or '', re.I) and re.match(r'\s*\d{4}-\d\d-\d\d', v or '')), ''),
          'price': num(r['MRP'].strip()), 'pdf': r['PDF Link'].strip() if r['PDF Link'].strip() not in ('', 'N/A') else '', 'img': img}
+    for k in ('desc', 'tech'):
+        if p.get(k): p[k] = DOUBLED.sub('', p[k])
     if unlisted: p['unlisted'] = True   # page + sitemap + search, but not in category/brand lists (like the old site)
     out[cat].append({k: v for k, v in p.items() if v not in ('', None)})
 

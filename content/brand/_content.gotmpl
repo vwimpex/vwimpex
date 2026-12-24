@@ -20,3 +20,22 @@
     ) }}
   {{- end }}{{ end }}
 {{- end }}
+
+{{- /* /brand/<slug>/more[/page/n]: products in no other list (data/catalog/hubs.json "more", scripts/build_hubs.py) */}}
+{{- $more := site.Data.catalog.hubs.more | default dict }}
+{{- range $b := site.Data.brands }}
+  {{- with index $more $b.slug }}
+    {{- $pages := math.Ceil (div (float (len .)) $per) | int }}
+    {{- if and $cap (gt $pages $cap) }}{{ $pages = $cap }}{{ end }}
+    {{- range seq 1 $pages }}
+      {{- $title := printf "%s: other part numbers" $b.name }}
+      {{- $.AddPage (dict
+          "kind" "page"
+          "layout" "more"
+          "path" (cond (eq . 1) (printf "%s/more" $b.slug) (printf "%s/more/page/%d" $b.slug .))
+          "title" $title
+          "params" (dict "brandSlug" $b.slug "brandName" $b.name "pagenum" . "summary" (printf "More %s part numbers, sourced to order by VW Impex. Get a quote for any of them." $b.name))
+      ) }}
+    {{- end }}
+  {{- end }}
+{{- end }}

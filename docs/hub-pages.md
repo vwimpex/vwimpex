@@ -30,3 +30,9 @@ Hugo side: `content/products/_content.gotmpl` (adds the pages), `layouts/product
 ## Checks
 
 `node scripts/check_click_depth.mjs <build dir> --data` (click depth from the homepage), `node scripts/check-internal-links.mjs <build dir>`, `node scripts/check-jsonld.mjs <build dir> --pins`, `python3 scripts/check_sitemap_lastmod.py <build dir>`.
+
+## "Other part numbers" per brand
+
+`scripts/build_hubs.py` also writes `hubs.json` → `more`: for each brand, every product no other list carries within 50 pages
+(unlisted products, and listed ones past page 50 everywhere, mostly without a sub-category). Pages `/brand/<slug>/more[/page/n]`
+(`layouts/brand/more.html`); the brand page links to each of them, so these products are 4 clicks from the homepage.

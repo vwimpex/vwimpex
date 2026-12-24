@@ -1,6 +1,6 @@
 {{- /* Display-only clean-up of raw catalogue values (source data is not changed). dict "f" field "v" value → string ("" = don't show) */ -}}
 {{- $f := .f -}}
-{{- $v := trim (string (.v | default "")) " " -}}
+{{- $v := trim (replaceRE `[\s\p{Zs}]+` " " (string (.v | default ""))) " " -}}
 {{- $l := lower $v -}}
 {{- $l = replaceRE `polymide` "polyamide" $l -}}{{ $l = replaceRE `cl[yi]+nd[a-z]*` "cylindrical" $l -}}{{ $l = replaceRE `stanrdard|standar\b` "standard" $l -}}
 {{- $out := "" -}}

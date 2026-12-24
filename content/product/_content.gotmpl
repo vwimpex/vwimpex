@@ -18,6 +18,13 @@
 {{- $sel := getenv "HUGO_PRODUCTS" | default "sample" }}
 {{- /* pages always built in the "sample" mode (data/catalog/sample_pins.json: list of slugs) */}}
 {{- $pins := dict }}{{ range site.Data.catalog.sample_pins }}{{ $pins = merge $pins (dict . true) }}{{ end }}
+{{- /* data/sample-must-include.txt: one slug or product URL per line ("#" = comment). Every selective build (the dev sample, the
+       Netlify ranges) also builds these; only "all" (nothing to add) and "none" (the no-products pass of build.sh) ignore it. */}}
+{{- $must := dict }}
+{{- range split (os.ReadFile "data/sample-must-include.txt") "\n" }}
+  {{- $l := trim (index (split . "#") 0) " \r\t" }}
+  {{- if $l }}{{ $must = merge $must (dict (path.Base (strings.TrimSuffix "/" $l)) true) }}{{ end }}
+{{- end }}
 {{- range $cat, $all := site.Data.products }}
   {{- $items := slice }}
   {{- if eq $sel "all" }}{{ $items = $all }}
@@ -41,6 +48,10 @@
         {{- else }}{{ $items = $all }}{{ end }}
       {{- end }}
     {{- end }}
+  {{- end }}
+  {{- if not (in (slice "all" "none") $sel) }}
+    {{- $have := newScratch }}{{ range $items }}{{ $have.SetInMap "s" .slug true }}{{ end }}
+    {{- range $all }}{{ if and (index $must .slug) (not (index ($have.Get "s" | default dict) .slug)) }}{{ $items = $items | append . }}{{ end }}{{ end }}
   {{- end }}
   {{- range $items }}
     {{- if not (index $cmsSlugs .slug) }}

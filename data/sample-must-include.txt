@@ -1,0 +1,47 @@
+# Product pages every sample / preview build must contain (content/product/_content.gotmpl).
+# One slug or full product URL per line. Add top pages from Search Console here.
+
+# most clicks
+neutral-ball-bearings-e205e
+
+# restored old-site products: the first 10 of each of their 4 brands (no click data to rank them by)
+mrc-ball-bearings-205s-hyb1
+mrc-ball-bearings-205sff-hyb1
+mrc-ball-bearings-205szz-hyb1
+mrc-ball-bearings-206s-hyb1
+mrc-ball-bearings-206sff-hyb1
+mrc-ball-bearings-206szz-hyb1
+mrc-ball-bearings-207s-hyb1
+mrc-ball-bearings-207sff-hyb1
+mrc-ball-bearings-207szz-hyb1
+mrc-ball-bearings-208s-hyb1
+myonic-ball-bearings-axcr-115-u
+myonic-ball-bearings-axcr-115-usa
+myonic-ball-bearings-axcr-130-s
+myonic-ball-bearings-axcr-130-ss
+myonic-ball-bearings-axcr-130-ssa
+myonic-ball-bearings-axcr-150-s
+myonic-ball-bearings-axcr-150-ss
+myonic-ball-bearings-axcr-150-ssa
+myonic-ball-bearings-axcr-160-u
+myonic-ball-bearings-axcr-160-usa
+nmb-ball-bearings-ddl-1050ss
+nmb-ball-bearings-ddl-1060dd
+nmb-ball-bearings-ddl-1170dd
+nmb-ball-bearings-ddl-1260x2dd
+nmb-ball-bearings-ddl-1360dd
+nmb-ball-bearings-ddl-1790dd
+nmb-ball-bearings-ddl-1910dd
+nmb-ball-bearings-ddl-1910ddy05
+nmb-ball-bearings-ddl-2112dd
+nmb-ball-bearings-ddl-2112ss
+snr-ball-bearings-s6000eefd
+snr-ball-bearings-s6001eefd
+snr-ball-bearings-s6002eefd
+snr-ball-bearings-s6003eefd
+snr-ball-bearings-s6004eefd
+snr-ball-bearings-s6005eefd
+snr-ball-bearings-s6006eefd
+snr-ball-bearings-s6007eefd
+snr-ball-bearings-s6008eefd
+snr-ball-bearings-s6200eefd

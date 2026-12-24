@@ -10,6 +10,9 @@ disablePathToLower = true
 disableKinds = ["taxonomy", "term", "rss", "sitemap"]
 
 # Page dates: front matter, else file modification time. enableGitInfo is deliberately OFF (it makes Hugo run git over every page = memory). Dashboard dates come from scripts/build_admin_stats.py
+# read by content/product/_content.gotmpl with os.ReadFile, not a Hugo data file
+ignoreFiles = ["sample-must-include\\.txt$"]
+
 [frontmatter]
   lastmod = [":git", "lastmod", ":fileModTime", "date"]
 

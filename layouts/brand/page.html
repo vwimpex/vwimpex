@@ -18,7 +18,7 @@
       <p class="eyebrow">Brand</p>
       <h1>{{ .Title }}</h1>
       <div class="hero-actions">
-        <a class="btn btn-primary" href="{{ "/getQuote" | relURL }}">Get a {{ .Title }} quote</a>
+        <a class="btn btn-accent" href="{{ "/getQuote" | relURL }}">Get a {{ .Title }} quote</a>
         {{ if $count }}<a class="btn btn-ghost" href="#products">View {{ lang.FormatNumber 0 $count }} {{ .Title }} products</a>{{ end }}
       </div>
     </div>
@@ -38,7 +38,7 @@
           <li>{{ partial "icon.html" (dict "name" "check" "size" 18) }} Hard-to-find and obsolete numbers</li>
           <li>{{ partial "icon.html" (dict "name" "check" "size" 18) }} 9-day delivery rate</li>
         </ul>
-        <a class="btn btn-primary btn-block" href="{{ "/getQuote" | relURL }}">Request a quote</a>
+        <a class="btn btn-accent btn-block" href="{{ "/getQuote" | relURL }}">Request a quote</a>
       </div>
     </aside>
   </div>
@@ -50,6 +50,15 @@
       <a class="sub-card" href="{{ printf "/products/category/%s" . | relURL }}"><span>{{ $h.subTitle }} <span class="muted">({{ lang.FormatNumber 0 $h.n }})</span></span> {{ partial "icon.html" (dict "name" "arrow" "size" 16) }}</a>
       {{- end }}
     </div>
+  </div>
+  {{- end }}{{ end }}
+  {{- /* every page of the "other part numbers" list is linked from here, so its products are 1 click from the list, 2 from the brand */}}
+  {{- with index (site.Data.catalog.hubs.more | default dict) .Params.slug }}{{ if le $pg 1 }}
+  <div class="container">
+    <h2 class="block-title">Other {{ $.Title }} part numbers <span class="muted">({{ lang.FormatNumber 0 (len .) }})</span></h2>
+    <nav class="pager" aria-label="Other part numbers">
+      {{- range seq 1 (math.Ceil (div (float (len .)) $per) | int) }}<a href="{{ cond (eq . 1) (printf "%s/more" $brandURL) (printf "%s/more/page/%d" $brandURL .) | relURL }}">{{ . }}</a>{{ end }}
+    </nav>
   </div>
   {{- end }}{{ end }}
   {{- if $count }}

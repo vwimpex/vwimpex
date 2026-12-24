@@ -1,13 +1,18 @@
 *, *::before, *::after { box-sizing: border-box; }
 html { overflow-x: clip; scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
-body { margin: 0; font-family: var(--font-body); font-size: 16px; line-height: 1.6; color: var(--text); background: var(--bg); -webkit-font-smoothing: antialiased; }
+body { margin: 0; font-family: var(--font-body); font-size: 14px; line-height: 1.5; color: var(--text); background: var(--bg); -webkit-font-smoothing: antialiased; }
+main { background: var(--surface); }
 img, svg { max-width: 100%; display: block; }
 a { color: var(--primary); text-decoration: none; }
 a:hover { color: var(--primary-600); }
-h1, h2, h3 { font-family: var(--font-head); color: var(--ink); line-height: 1.15; margin: 0 0 .5em; letter-spacing: -.01em; }
-h1 { font-size: clamp(2.2rem, 4.8vw, 3.8rem); font-weight: 700; letter-spacing: -.025em; }
-h2 { font-size: clamp(1.8rem, 3.4vw, 2.7rem); font-weight: 700; letter-spacing: -.02em; }
-h3 { font-size: 1.125rem; font-weight: 600; }
+/* heading scale of vwimpex.com; components set colour and spacing only, not size */
+h1, h2, h3, h4, h5, h6 { font-family: var(--font-head); color: var(--ink); font-weight: 500; line-height: 1.2; margin: 0 0 .5em; }
+h1 { font-size: 40px; }
+h2 { font-size: 36px; }
+h3 { font-size: 18px; }
+h4 { font-size: 18px; color: var(--accent); }
+h5, h6 { font-size: 16px; }
+@media (max-width: 767px) { h1, h2 { font-size: 28px; } }
 p { margin: 0 0 1em; }
 ul, ol { margin: 0; padding: 0; }
 button, input, select, textarea { font: inherit; color: inherit; }
@@ -21,7 +26,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .text-accent { color: var(--primary); }
 .muted { color: var(--muted); }
 .lead { font-size: 1.15rem; color: var(--muted); max-width: 640px; }
-.eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: .8rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); margin-bottom: 12px; }
+.eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: .8rem; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); margin-bottom: 12px; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .skip-link { position: absolute; left: 16px; top: -60px; background: var(--primary); color: #fff; padding: 10px 16px; border-radius: 8px; z-index: 200; }
 .skip-link:focus { top: 12px; color: #fff; }

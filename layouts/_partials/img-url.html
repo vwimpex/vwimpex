@@ -1,5 +1,10 @@
 {{- /* Full URLs and CMS uploads (/images/...) stay as they are; old-site paths get the CDN prefix */ -}}
 {{- $u := . -}}
 {{- if not (or (hasPrefix $u "http") (hasPrefix $u "/images/")) }}{{ $u = printf "%s%s" site.Params.imageCDN $u }}{{ end -}}
+{{- /* category images: the local copy when there is one (scripts/localize_category_images.py), else the CDN */ -}}
+{{- if hasPrefix $u (printf "%s/category_images/" (strings.TrimSuffix "/" site.Params.imageCDN)) -}}
+  {{- $local := printf "images/categories/%s.webp" (replaceRE `\.[A-Za-z0-9]+$` "" (path.Base $u)) -}}
+  {{- if fileExists (printf "static/%s" $local) }}{{ $u = printf "/%s" $local }}{{ end -}}
+{{- end -}}
 {{- if hasSuffix $u "/" }}{{ $u = "" }}{{ end -}}
 {{- return $u -}}

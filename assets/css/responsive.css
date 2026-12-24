@@ -13,7 +13,7 @@
   body.menu-open .main-nav { transform: none; }
   body.menu-open { overflow: hidden; }
   .nav-list { flex-direction: column; align-items: stretch; gap: 0; }
-  .nav-link { width: 100%; justify-content: space-between; padding: 16px 4px; border-radius: 0; border-bottom: 1px solid var(--line); font-size: 1.05rem; }
+  .nav-link { width: 100%; justify-content: space-between; padding: 16px 4px; border-radius: 0; border-bottom: 1px solid var(--line); font-size: .875rem; }
   .nav-link:hover, .nav-link.is-active { background: none; }
   .mega { position: static; box-shadow: none; border: 0; display: none; opacity: 1; visibility: visible; transform: none; }
   .has-mega.is-open .mega { display: block; }
@@ -79,3 +79,6 @@
   .availability { grid-column: 1 / -1; }
 }
 @media (max-width: 1024px) { .product-layout { grid-template-columns: 1fr; gap: 28px; } .product-gallery { max-width: 420px; } }
+/* small panel headings (the old site keeps these small) */
+.form-card h2 { font-size: 24px; }
+.sidebar-title, .account h2, .ql-head h2, .ql-sent h2 { font-size: 18px; }

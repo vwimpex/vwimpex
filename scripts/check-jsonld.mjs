@@ -34,14 +34,15 @@ if (!list.length) { console.error('no product pages selected in ' + root); proce
 
 const AVAIL = new Set(['InStock', 'OutOfStock', 'PreOrder', 'BackOrder', 'Discontinued', 'LimitedAvailability', 'SoldOut', 'InStoreOnly', 'OnlineOnly', 'PreSale'].map((x) => 'https://schema.org/' + x));
 const UNITS = new Set(['MMT', 'INH', 'GRM', 'KGM', 'CMT', 'MTR']);
-const strip = (h) => h.replace(/<script[\s\S]*?<\/script>/g, ' ').replace(/<style[\s\S]*?<\/style>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&#39;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/\s+/g, ' ');
+const strip = (h) => h.replace(/<script[\s\S]*?<\/script>/g, ' ').replace(/<style[\s\S]*?<\/style>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&#(\d+);/g, (m, n) => String.fromCodePoint(+n)).replace(/&#x([0-9a-f]+);/gi, (m, n) => String.fromCodePoint(parseInt(n, 16))).replace(/&apos;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/\s+/g, ' ');
 const deepKeys = (v, out = []) => { if (Array.isArray(v)) v.forEach((x) => deepKeys(x, out)); else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) { out.push(k); deepKeys(x, out); } return out; };
 const deepStrings = (v, out = []) => { if (typeof v === 'string') out.push(v); else if (Array.isArray(v)) v.forEach((x) => deepStrings(x, out)); else if (v && typeof v === 'object') Object.values(v).forEach((x) => deepStrings(x, out)); return out; };
 const isUrl = (s) => typeof s === 'string' && /^https?:\/\/[^\s]+$/.test(s);
 
-let nErr = 0, nWarn = 0; const warnKinds = {}; let priced = 0, unpriced = 0;
+let redirects = 0, nErr = 0, nWarn = 0; const warnKinds = {}; let priced = 0, unpriced = 0;
 for (const [slug, file] of list) {
   const html = fs.readFileSync(file, 'utf8'); const E = [], W = [];
+  if (/<meta http-equiv=["']?refresh/i.test(html.slice(0, 1000))) { redirects++; continue; }   // alias of another product: no schema of its own
   const text = strip(html);
   const can = (/<link[^>]*rel=["']?canonical["']?[^>]*href=["']?([^"'\s>]+)/.exec(html) || /<link[^>]*href=["']?([^"'\s>]+)["']?[^>]*rel=["']?canonical/.exec(html) || [])[1];
   const blocks = [...html.matchAll(/<script[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
@@ -120,12 +121,12 @@ for (const [slug, file] of list) {
     for (const q of f.mainEntity) {
       if (q['@type'] !== 'Question' || !q.name) E.push('FAQ question malformed');
       else if (!q.acceptedAnswer || q.acceptedAnswer['@type'] !== 'Answer' || !q.acceptedAnswer.text) E.push(`FAQ "${q.name}" has no acceptedAnswer.text`);
-      else if (!text.includes(q.name) || !text.includes(q.acceptedAnswer.text.slice(0, 40))) E.push(`FAQ "${q.name}" is not visible on the page`);
+      else if (!text.includes(q.name) || !text.includes(q.acceptedAnswer.text)) E.push(`FAQ "${q.name}" is not visible on the page`);
     }
   }
   nErr += E.length; nWarn += W.length; for (const w of W) warnKinds[w] = (warnKinds[w] || 0) + 1;
   if (E.length || verbose) { console.log(`${E.length ? 'FAIL' : 'ok  '} ${slug}${P?.offers ? ' (priced)' : ''}`); E.forEach((e) => console.log('   ERROR  ' + e)); if (verbose) W.forEach((w) => console.log('   warn   ' + w)); }
 }
-console.log(`\n${list.length} pages (${priced} with offers, ${unpriced} without) · ${nErr} error(s) · ${nWarn} warning(s)`);
+console.log(`\n${list.length - redirects} pages, ${redirects} redirect pages skipped (${priced} with offers, ${unpriced} without) · ${nErr} error(s) · ${nWarn} warning(s)`);
 for (const [w, n] of Object.entries(warnKinds)) console.log(`  warn x${n}: ${w}`);
 process.exit(nErr ? 1 : 0);

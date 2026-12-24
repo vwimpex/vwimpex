@@ -31,3 +31,11 @@ def update(state, records, today, replace_all):
         else: d, k = today, ('changed' if prev else 'new')
         n[k] += 1; new[p['slug']] = (h, d)
     return new, n
+
+if __name__ == '__main__':   # update the state after editing data/products by hand: python3 scripts/lastmod_state.py
+    import datetime, glob
+    site = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
+    records = [p for f in sorted(glob.glob(site + '/data/products/*.json')) for p in json.load(open(f, encoding='utf-8'))]
+    state, n = update(load(site), records, datetime.date.today().isoformat(), replace_all=True)
+    save(site, state)
+    print('lastmod-state:', n, f'({len(state)} products)')

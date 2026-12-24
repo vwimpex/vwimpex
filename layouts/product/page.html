@@ -228,10 +228,16 @@
   {{- if $mean }}{{ $faq = $faq | append (dict "q" (printf "What does %s mean?" $name) "a" (printf "%s is read as: %s." $p.part (delimit $mean "; "))) }}{{ end }}
   {{- if $ob }}
     {{- $names := slice }}{{ range first 6 $ob }}{{ $names = $names | append (printf "%s %s" (index . 1) (index . 2)) }}{{ end }}
-    {{- $faq = $faq | append (dict "q" (printf "Which brands are interchangeable with %s?" $name) "a" (printf "%s%s is a %s bearing. Parts with the same dimensions and type from other brands: %s. Always check the clearance, seals and cage before replacing." $name (cond (ne $dims "") (printf " (%s)" $dims) "") (lower $type) (delimit $names ", "))) }}
+    {{- /* "is a deep groove ball bearing" / "is a deep groove ball bearing single row" / "is part of our linear guides range":
+           never append "bearing" to a type that already has the word */}}
+    {{- $t := lower $type | replaceRE `bearings\s*$` "bearing" }}
+    {{- $isa := printf "is part of our %s range" $t }}{{ if in $t "bearing" }}{{ $isa = printf "is %s %s" (cond (gt (len (findRE `^[aeiou]` $t)) 0) "an" "a") $t }}{{ end }}
+    {{- $faq = $faq | append (dict "q" (printf "Which brands are interchangeable with %s?" $name) "a" (printf "%s%s %s. Parts with the same dimensions and type from other brands: %s. Always check the clearance, seals and cage before replacing." $name (cond (ne $dims "") (printf " (%s)" $dims) "") $isa (delimit $names ", "))) }}
   {{- end }}
   {{- if $rel.cl }}{{ $faq = $faq | append (dict "q" "When should I choose C3 clearance?" "a" "C3 has more internal clearance than Normal (CN). Choose it when the inner ring runs hotter than the outer ring, with interference fits on the shaft or housing, at high speeds or with misalignment, so the bearing keeps working clearance when it heats up. For light loads at normal temperature, Normal (CN) is usually enough.") }}{{ end }}
   {{- $faq = $faq | append (dict "q" (printf "What is the delivery time for %s?" $name) "a" "Parts are sourced to order. We reply to every quote request within 1 business day, and standard dispatch is 7–9 business days after order confirmation. We ship Pan-India and export worldwide with a GST invoice.") }}
+  {{- /* one space between words, as the browser shows it: the FAQPage text must be exactly the visible text */}}
+  {{- $clean := slice }}{{ range $faq }}{{ $clean = $clean | append (dict "q" (replaceRE `[\s\p{Zs}]+` " " .q) "a" (replaceRE `[\s\p{Zs}]+` " " .a)) }}{{ end }}{{ $faq = $clean }}
   <div class="container pd-block" id="faq" data-spy>
     <h2 class="pd-h2">Frequently asked questions</h2>
     <div class="pd-faq">

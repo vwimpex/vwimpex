@@ -1,0 +1,27 @@
+{{ define "main" }}
+{{- /* /brand/<slug>/more[/page/n]: the brand's products that no category, brand or hub list carries (scripts/build_hubs.py). */}}
+{{- partial "pd-symbols.html" . }}
+{{- $pg := .Params.pagenum | default 1 }}
+{{- $items := (partialCached "more-index.html" . "more").Get .Params.brandSlug | default slice }}
+{{- $per := site.Params.listPerPage | default 100 }}
+{{- $pages := math.Ceil (div (float (len $items)) $per) | int }}
+{{- $brandURL := printf "/brand/%s" .Params.brandSlug }}
+{{- $base := printf "%s/more" $brandURL }}
+<section class="page-hero">
+  <div class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="{{ "/" | relURL }}">Home</a> <span>/</span> <a href="{{ "/brands" | relURL }}">Brands</a> <span>/</span> <a href="{{ $brandURL | relURL }}">{{ .Params.brandName }}</a> <span>/</span> <span aria-current="page">Other part numbers{{ if gt $pg 1 }}, page {{ $pg }}{{ end }}</span></nav>
+    <p class="eyebrow">{{ .Params.brandName }}</p>
+    <h1>{{ .Title }}</h1>
+    <p class="lead">{{ lang.FormatNumber 0 (len $items) }} more {{ .Params.brandName }} part numbers that are not in the category lists. All are sourced to order.</p>
+  </div>
+</section>
+<section class="section section-tight">
+  <div class="container">
+    <div class="pcard-list">
+      {{- range first $per (after (mul (sub $pg 1) $per) $items) }}{{ partial "product-card.html" . }}{{ end }}
+    </div>
+    {{ partial "pager.html" (dict "base" $base "cur" $pg "pages" $pages) }}
+  </div>
+</section>
+{{ partial "cta.html" . }}
+{{ end }}

@@ -29,7 +29,7 @@ import { aqButton as aq } from './quote-list.js';
       (specs ? `<ul class="spec-list">${specs.split('|').map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : '') +
       (price ? `<p class="price" data-inr="${esc(price)}">₹${Number(price).toLocaleString('en-IN')}</p>` : '') +
       `<ul class="pcard-points"><li>${icon('check')} Availability: <strong>Sourced to Order</strong></li><li>${icon('truck')} <strong>Standard Dispatch:</strong> 7–9 Business Days</li><li>${icon('tag')} <strong>Get a Quote</strong> for Exact Pricing &amp; Lead Time</li></ul>` +
-      `<div class="pcard-act"><a class="btn btn-primary" href="${quote}?product=${encodeURIComponent(brand + ' ' + part)}" rel="nofollow">Get A Quote</a>${aq(slug, brand, part)}</div></div></article>`;
+      `<div class="pcard-act"><a class="btn btn-accent" href="${quote}?product=${encodeURIComponent(brand + ' ' + part)}" rel="nofollow">Get A Quote</a>${aq(slug, brand, part)}</div></div></article>`;
   };
 
   // ---- brand checkboxes (only brands that are in this list, with counts) ----

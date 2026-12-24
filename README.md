@@ -95,7 +95,7 @@ Writes: `data/products/*.json`, `data/catalog/lastmod-state.json` (hash + last-c
 
 ### Old-site extras and redirects
 - `data/catalog/old-site-extra.json`: 5,214 products that are live on the old site and in its sitemap but not in its category/brand lists.
-  They get a page, sitemap entry and search entry, but are not shown in category/brand lists (field `unlisted: true`, same as the old site).
+  They get a page, sitemap entry and search entry, but are not shown in category lists or the main brand list (field `unlisted: true`, same as the old site). So that every product stays within 4 clicks, each brand page links to `/brand/<slug>/more`, which lists them (and the few products past page 50 of every other list).
 - `data/catalog/redirects.json`: 336 old URLs that the old site redirected to another product (duplicates, e.g. `…-1` → `…`).
   No page is built for them. Netlify: 301 rules in `static/_redirects` (written by `build_products.py`); other hosts: Hugo alias redirect pages; locally: the 404 page redirects.
 
@@ -191,3 +191,10 @@ Set them in **Netlify → Site configuration → Environment variables**, turn *
 Make Identity **invite-only**: Netlify → Site configuration → Identity → Registration preferences → **Invite only**. Then invite editors under Identity → Invite users.
 
 **Local test without secrets:** `./dev.sh` also starts `scripts/admin-data-dev.mjs` (mock server on :8889, fake data). The browser pages use it automatically on localhost. `?mock=1` is refused in production (`NODE_ENV=production` or a deployed Lambda).
+
+## First-visit speed
+
+- Font: Roboto is served from `static/fonts/` (one Latin variable file). Caching headers: `docs/caching.md`.
+- Critical CSS: `assets/css/critical-{home,product,list}.css` is inline in those pages. **After changing CSS or the top part of a page, run it again**, otherwise the first screen can flash old styles:
+  `hugo -d ~/vwimpex-css && PLAYWRIGHT=… CHROMIUM=… node scripts/build_critical_css.mjs ~/vwimpex-css`
+- Category images: `python3 scripts/localize_category_images.py` (needs Pillow) after adding a category image by CDN path.

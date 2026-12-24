@@ -1,0 +1,12 @@
+{{- /* brand slug → products of its "other part numbers" list (data/catalog/hubs.json "more"). Scratch; call with partialCached. */ -}}
+{{- $cms := partialCached "cms-products.html" . "cms" -}}
+{{- $of := newScratch -}}
+{{- range $brand, $slugs := site.Data.catalog.hubs.more }}{{ range $slugs }}{{ $of.Set . $brand }}{{ end }}{{ end -}}
+{{- $m := newScratch -}}
+{{- range $cat, $all := site.Data.products -}}
+  {{- range $all -}}
+    {{- $b := $of.Get .slug -}}
+    {{- if and $b (not (index $cms .slug)) -}}{{ $m.Add $b (slice .) }}{{ end -}}
+  {{- end -}}
+{{- end -}}
+{{- return $m -}}

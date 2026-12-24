@@ -29,6 +29,50 @@
   # They end up in the built pages on purpose, so tell Netlify's secrets scanner not to fail the build because of them.
   SECRETS_SCAN_OMIT_KEYS = "HUGO_SUPABASE_URL,HUGO_SUPABASE_ANON_KEY"
 
+# Caching (explained in docs/caching.md)
+# Pages: Netlify's CDN keeps them (dropped automatically on every deploy), browsers always ask again
+[[headers]]
+  for = "/"
+  [headers.values]
+    Netlify-CDN-Cache-Control = "public, durable, s-maxage=31536000, must-revalidate"
+    Cache-Control = "public, max-age=0, must-revalidate"
+[[headers]]
+  for = "/product/*"
+  [headers.values]
+    Netlify-CDN-Cache-Control = "public, durable, s-maxage=31536000, must-revalidate"
+    Cache-Control = "public, max-age=0, must-revalidate"
+[[headers]]
+  for = "/products/*"
+  [headers.values]
+    Netlify-CDN-Cache-Control = "public, durable, s-maxage=31536000, must-revalidate"
+    Cache-Control = "public, max-age=0, must-revalidate"
+[[headers]]
+  for = "/brand/*"
+  [headers.values]
+    Netlify-CDN-Cache-Control = "public, durable, s-maxage=31536000, must-revalidate"
+    Cache-Control = "public, max-age=0, must-revalidate"
+[[headers]]
+  for = "/brands"
+  [headers.values]
+    Netlify-CDN-Cache-Control = "public, durable, s-maxage=31536000, must-revalidate"
+    Cache-Control = "public, max-age=0, must-revalidate"
+# Files whose name changes when their content changes (or never changes): browsers keep them
+[[headers]]
+  for = "/fonts/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+[[headers]]
+  for = "/images/categories/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+[[headers]]
+  for = "/favicon.png"
+  [headers.values]
+    Cache-Control = "public, max-age=2592000"
+[[headers]]
+  for = "/apple-touch-icon.png"
+  [headers.values]
+    Cache-Control = "public, max-age=2592000"
 [[headers]]
   for = "/css/*"
   [headers.values]
