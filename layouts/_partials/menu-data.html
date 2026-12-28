@@ -1,0 +1,12 @@
+{{- /* /data/menu.json: what the menus show that changes when a sub-category is added. It is kept out of the pages so that
+       adding one does not change (and make the host re-upload) every page: assets/js/main.js fills it in. Cached: once per build.
+       {cat: {n: number of sub-categories, late: [[slug, name]] = not in data/catalog/menu_subs.json}} */ -}}
+{{- $base := site.Data.catalog.menu_subs | default dict -}}
+{{- $m := dict -}}
+{{- range site.Data.categories -}}
+  {{- $known := index $base .slug | default slice -}}
+  {{- $late := slice -}}
+  {{- range .subcategories }}{{ if not (in $known .slug) }}{{ $late = $late | append (slice (slice .slug .name)) }}{{ end }}{{ end -}}
+  {{- $m = merge $m (dict .slug (dict "n" (len .subcategories) "late" $late)) -}}
+{{- end -}}
+{{- return (resources.FromString "data/menu.json" (jsonify $m)).RelPermalink -}}

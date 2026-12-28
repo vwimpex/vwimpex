@@ -26,7 +26,7 @@
           <button class="nav-link" type="button" aria-expanded="false" aria-controls="mega-products" data-mega-toggle>
             {{ .Name }} {{ partial "icon.html" (dict "name" "chevron" "size" 14) }}
           </button>
-          <div class="mega" id="mega-products">
+          <div class="mega" id="mega-products" data-menu-src="{{ partialCached "menu-data.html" . "menu" }}">
             <div class="container mega-inner">
               <div class="mega-grid">
                 {{- range (sort site.Data.categories "weight") }}
@@ -34,7 +34,7 @@
                   <span class="mega-icon">{{ partial "icon.html" (dict "name" .icon "size" 20) }}</span>
                   <span>
                     <strong>{{ .name }}</strong>
-                    <small>{{ len .subcategories }} sub-categories</small>
+                    <small data-sub-count="{{ .slug }}">Sub-categories</small>
                   </span>
                 </a>
                 {{- end }}

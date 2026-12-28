@@ -90,7 +90,8 @@ categories = len(glob.glob(P('data/categories/*.yaml')))
 rows.sort(key=lambda r: r['date'], reverse=True)
 recent = [dict(r, date=r['date'].isoformat(timespec='seconds')) for r in rows[:10]]
 stats = {
-    'generated': datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds'),
+    # newest content date, not the build time: identical content must give an identical file (docs/deploy-size.md)
+    'generated': recent[0]['date'] if recent else '',
     'brands': {'total': bTotal, 'visible': bTotal - bHidden, 'hidden': bHidden},
     'categories': {'total': categories},
     'cmsProducts': {'total': pTotal, 'hidden': pHidden},

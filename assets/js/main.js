@@ -37,6 +37,42 @@ document.querySelectorAll('[data-mega-toggle]').forEach((btn) => {
   });
 });
 
+// Menu numbers and late sub-categories come from /data/menu.json (layouts/_partials/menu-data.html), not from the page HTML
+const megaData = document.querySelector('[data-menu-src]');
+if (megaData) {
+  const side = document.querySelector('[data-side-subs]');
+  let asked = false;
+  const fill = async () => {
+    if (asked) return;
+    asked = true;
+    try {
+      const menu = await (await fetch(megaData.dataset.menuSrc)).json();
+      document.querySelectorAll('[data-sub-count]').forEach((el) => {
+        const c = menu[el.dataset.subCount];
+        if (c) el.textContent = `${c.n} sub-categories`;
+      });
+      const base = side?.dataset.base;
+      (side && menu[side.dataset.sideSubs]?.late || []).forEach(([slug, name]) => {
+        const href = `${base}/${slug}`;
+        if ([...side.querySelectorAll('a')].some((a) => a.getAttribute('href') === href)) return;
+        const li = document.createElement('li');
+        const a = document.createElement('a');
+        a.href = href;
+        a.textContent = name;
+        li.append(a);
+        side.append(li);
+      });
+    } catch { asked = false; }
+  };
+  const mega = megaData.closest('.has-mega');
+  ['pointerenter', 'focusin', 'click'].forEach((ev) => mega.addEventListener(ev, fill));
+  document.querySelector('[data-menu-toggle]')?.addEventListener('click', fill);
+  if (side) fill();
+}
+
+// Footer year (the HTML keeps a fixed one, so the new year does not change every page)
+document.querySelectorAll('[data-year]').forEach((el) => { el.textContent = new Date().getFullYear(); });
+
 // Brands: search + A–Z filter
 const grid = document.querySelector('[data-brand-grid]');
 if (grid) {

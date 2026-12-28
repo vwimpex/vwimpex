@@ -37,11 +37,14 @@
     <aside class="cat-sidebar">
       <div class="card">
         <h2 class="sidebar-title">{{ .Params.catName }}</h2>
-        <ul class="sidebar-links">
+        <ul class="sidebar-links"{{ if $isSub }} data-side-subs="{{ .Params.catSlug }}" data-base="{{ $catURL | relURL }}"{{ end }}>
           <li><a href="{{ $catURL | relURL }}"{{ if not $isSub }} class="is-active"{{ end }}>All {{ .Params.catName }}</a></li>
-          {{- range .Params.subcategories }}
+          {{- /* sub-category pages: only the sub-categories in data/catalog/menu_subs.json, later ones are added by main.js,
+                 so a new sub-category does not change the pages of all the others (docs/deploy-size.md) */}}
+          {{- $known := index (site.Data.catalog.menu_subs | default dict) .Params.catSlug | default slice }}
+          {{- range .Params.subcategories }}{{ if or (not $isSub) (eq .slug $.Params.subSlug) (in $known .slug) }}
           <li><a href="{{ printf "%s/%s" $catURL .slug | relURL }}"{{ if eq .slug $.Params.subSlug }} class="is-active" aria-current="page"{{ end }}>{{ .name }}</a></li>
-          {{- end }}
+          {{- end }}{{ end }}
         </ul>
       </div>
       {{- if and $isSub $items }}

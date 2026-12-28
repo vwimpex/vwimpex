@@ -16,6 +16,7 @@
 //   dc part number decoded      [[text, kind, label, note]...]
 //   (each shard value is the record as a JSON *string*)
 //   n  num · sr series ("12") · ty canonical type name · u unit
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -53,21 +54,43 @@ function frontMatter(txt) {
 }
 const CMS_DIR = process.env.CMS_DIR || path.join(ROOT, 'content/product');
 let cmsCount = 0;
+// Products that exist only as a CMS file (not in data/products) are "added" products: see "added products" below.
+const added = [];   // [index in P, file name]
 if (fs.existsSync(CMS_DIR)) {
   const bySlug = new Map(P.map((p, i) => [p.slug, i]));
   for (const f of fs.readdirSync(CMS_DIR).filter((x) => x.endsWith('.md') && !x.startsWith('_'))) {
     const fm = frontMatter(fs.readFileSync(path.join(CMS_DIR, f), 'utf8'));
     if (!fm || !fm.part) continue;
     const p = { ...fm, slug: fm.slug || f.slice(0, -3), brand: fm.brand || '', _cat: fm.cat || '', subName: fm.subName || fm.title || '' };
-    if (bySlug.has(p.slug)) P[bySlug.get(p.slug)] = p; else { bySlug.set(p.slug, P.length); P.push(p); }
+    if (bySlug.has(p.slug)) P[bySlug.get(p.slug)] = p; else { bySlug.set(p.slug, P.length); added.push([P.length, f]); P.push(p); }
     cmsCount++;
   }
 }
-console.log('products', P.length, `(${cmsCount} from CMS files)`);
+console.log('products', P.length, `(${cmsCount} from CMS files, ${added.length} added)`);
+
+// ---------- added products (docs/deploy-size.md) ----------
+// Adding a product must not change the pages of other products (the host re-uploads every changed page). So an added
+// product sees the whole catalog and the products added in the same git commit (one Bulk Upload = one commit), but no
+// other page lists it. Once it is in data/products it is a normal catalog product.
+function batches() {
+  const commitOf = new Map();   // file name → commit that added it (newest first, so the first hit wins)
+  try {
+    const log = execFileSync('git', ['-C', CMS_DIR, 'log', '--no-renames', '--diff-filter=A', '--name-only', '--format=#%H', '--', '.'], { encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'ignore'] });
+    let commit = '';
+    for (const line of log.split('\n')) {
+      if (line.startsWith('#')) commit = line;
+      else if (line && !commitOf.has(path.basename(line))) commitOf.set(path.basename(line), commit);
+    }
+  } catch { /* not a git checkout: all added products form one batch */ }
+  const m = new Map();
+  for (const [i, f] of added) { const k = commitOf.get(f) || 'uncommitted'; if (!m.has(k)) m.set(k, []); m.get(k).push(i); }
+  return [...m.values()];
+}
+const isAdded = new Set(added.map(([i]) => i));
 
 // ---------- canonical type names (display + "other types") ----------
 const rawNames = new Map();   // typeKey → Map(name → count)
-for (const p of P) { const n = (p.subName || '').replace(/\s+/g, ' ').trim(); const k = typeKey(n); if (!rawNames.has(k)) rawNames.set(k, new Map()); const m = rawNames.get(k); m.set(n, (m.get(n) || 0) + 1); }
+for (const p of P.filter((_, i) => !isAdded.has(i))) { const n = (p.subName || '').replace(/\s+/g, ' ').trim(); const k = typeKey(n); if (!rawNames.has(k)) rawNames.set(k, new Map()); const m = rawNames.get(k); m.set(n, (m.get(n) || 0) + 1); }
 const tc = (s) => s.toLowerCase().replace(/(^|[\s(\-/])([a-z])/g, (_, a, b) => a + b.toUpperCase());
 function canonName(sub) {
   const l = (sub || '').toLowerCase();
@@ -115,7 +138,10 @@ function attrs(p) {
 const A = P.map(attrs);
 
 // ---------- indexes ----------
-const idx = (keyFn) => { const m = new Map(); P.forEach((p, i) => { const k = keyFn(p, A[i]); if (k) { if (!m.has(k)) m.set(k, []); m.get(k).push(i); } }); return m; };
+const indexes = [];
+const enter = ([m, keyFn], i) => { const k = keyFn(P[i], A[i]); if (k) { if (!m.has(k)) m.set(k, []); m.get(k).push(i); } };
+const leave = ([m, keyFn], i) => { const k = keyFn(P[i], A[i]); if (k) { m.get(k).pop(); if (!m.get(k).length) m.delete(k); } };   // reverse order of enter
+const idx = (keyFn) => { const x = [new Map(), keyFn]; indexes.push(x); P.forEach((p, i) => { if (!isAdded.has(i)) enter(x, i); }); return x[0]; };
 const byDT = idx((p, a) => a.dk && `${a.dk}|${a.type}`);
 const byD = idx((p, a) => a.dk);
 const byBNT = idx((p, a) => a.num && `${a.brand}|${a.num}|${a.type}`);
@@ -263,9 +289,16 @@ P.forEach((p, i) => { const k2 = shardKey(p.part, 2); const k = splitSet.has(k2)
 
 fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT, { recursive: true });
 let bytes = 0, recs = 0, maxRec = 0;
+// added products first, one batch at a time in the indexes; catalog records are made with the catalog only
+const made = new Map();
+for (const batch of batches()) {
+  for (const i of batch) for (const x of indexes) enter(x, i);
+  for (const i of batch) made.set(i, record(i));
+  for (const i of [...batch].reverse()) for (const x of indexes) leave(x, i);
+}
 for (const [k, list] of shards) {
   const obj = {};
-  for (const i of list) { const rs = JSON.stringify(record(i)); maxRec = Math.max(maxRec, rs.length); obj[P[i].slug] = rs; recs++; }   // value = JSON text: Hugo parses one record per page, not the whole shard
+  for (const i of list) { const rs = JSON.stringify(made.get(i) || record(i)); maxRec = Math.max(maxRec, rs.length); obj[P[i].slug] = rs; recs++; }   // value = JSON text: Hugo parses one record per page, not the whole shard
   const s = JSON.stringify(obj); bytes += s.length;
   fs.writeFileSync(path.join(OUT, `${k}.json`), s);
 }
